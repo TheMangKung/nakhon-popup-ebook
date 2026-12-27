@@ -1707,6 +1707,46 @@
       { kind: "s16-loom", width: 2.76, height: 2.61, x: -1.34, z: -0.55, rotY: 0.10, label: "ช่างทอผ้ากับกี่ไม้" },
       { kind: "s16-model", width: 1.60, height: 2.66, x: 1.48, z: 0.08, rotY: -0.10, label: "ชุดผ้ายกสีเข้มลายทอง" },
       { kind: "s16-brocade", width: 2.62, height: 1.43, x: 0.06, z: 0.92, label: "ตัวอย่างผ้ายกสีครีมลายทอง" }
+    ]],
+    ["p-13", [
+      { kind: "s17-niello", width: 3.12, height: 2.38, x: 0.10, z: -0.48, label: "ถาดเครื่องถมลายทอง" },
+      { kind: "s17-jars", width: 1.78, height: 1.58, x: -1.60, z: 0.44, rotY: 0.13, label: "ตลับทองทรงฟักทอง" },
+      { kind: "s17-cup", width: 1.62, height: 1.54, x: 1.68, z: 0.77, rotY: -0.10, label: "ถ้วยถมลายทอง" }
+    ]],
+    ["p-14", [
+      { kind: "s18-woman", width: 1.85, height: 2.80, x: 1.44, z: -0.55, rotY: -0.13, label: "หญิงสวมชุดไทยถือภาชนะสาน" },
+      { kind: "s18-bag", width: 2.56, height: 2.55, x: -1.12, z: -0.14, rotY: 0.12, label: "กระเป๋าย่านลิเภาหูทอง" },
+      { kind: "s18-fibers", width: 2.01, height: 1.18, x: 0.57, z: 0.85, label: "เส้นสานและตะกร้าใบเล็ก" }
+    ]],
+    ["p-15", [
+      { kind: "s19-soup", width: 2.06, height: 1.60, x: -1.58, z: -0.32, rotY: 0.13, label: "ถ้วยแกงปลาและข้าวสวย" },
+      { kind: "s19-sweets", width: 1.93, height: 1.52, x: 1.54, z: 0.08, rotY: -0.12, label: "ขนมบนจานลายคราม" },
+      { kind: "s19-tray", width: 2.78, height: 2.08, x: 0.05, z: 0.75, label: "สำรับอาหารเมืองนคร" }
+    ]],
+    ["p-16", [
+      { kind: "s20-fish", width: 2.02, height: 1.60, x: -1.52, z: -0.32, rotY: 0.12, label: "จานปลาสด" },
+      { kind: "s20-herbs", width: 1.93, height: 1.55, x: 1.63, z: 0.13, rotY: -0.13, label: "ตะไคร้ พริก และสมุนไพร" },
+      { kind: "s20-soup", width: 2.83, height: 1.98, x: 0.03, z: 0.76, label: "ถ้วยแกงปลาพร้อมเครื่องแกง" }
+    ]],
+    ["p-17", [
+      { kind: "s21-cook", width: 2.38, height: 2.42, x: -1.48, z: -0.52, rotY: 0.11, label: "คนทำขนมพื้นบ้าน" },
+      { kind: "s21-offering", width: 2.22, height: 2.42, x: 1.18, z: -0.12, rotY: -0.12, label: "เครื่องจัดสำรับจากใบตอง" },
+      { kind: "s21-sweets", width: 2.48, height: 1.35, x: 0.19, z: 0.84, label: "ขนมวงและขนมสีชมพู" }
+    ]],
+    ["p-18", [
+      { kind: "s22-woman", width: 1.96, height: 2.61, x: 1.28, z: -0.59, rotY: -0.12, label: "คนเตรียมมังคุด" },
+      { kind: "s22-basket", width: 2.18, height: 1.84, x: -1.47, z: -0.09, rotY: 0.12, label: "ตะกร้ามังคุด" },
+      { kind: "s22-peeled", width: 2.32, height: 1.72, x: 0.40, z: 0.84, label: "มังคุดปอกเปลือกบนถาดใบตอง" }
+    ]],
+    ["p-19", [
+      { kind: "s23-women", width: 2.62, height: 2.63, x: -1.36, z: -0.50, rotY: 0.10, label: "คนทำขนมที่โต๊ะไม้" },
+      { kind: "s23-wok", width: 2.28, height: 2.00, x: 1.31, z: 0.04, rotY: -0.10, label: "กระทะทอดขนมวง" },
+      { kind: "s23-snacks", width: 2.25, height: 1.44, x: 0.16, z: 0.91, label: "ของทอดบนตะแกรง" }
+    ]],
+    ["p-20", [
+      { kind: "s24-vendor", width: 1.94, height: 2.72, x: -1.40, z: -0.55, rotY: 0.11, label: "แม่ค้าในร้านของกิน" },
+      { kind: "s24-basin", width: 2.53, height: 1.71, x: 1.29, z: 0.02, rotY: -0.10, label: "กะละมังเม็ดคั่ว" },
+      { kind: "s24-peeled", width: 2.25, height: 1.40, x: 0.23, z: 0.85, label: "เม็ดคั่วและเม็ดแกะเปลือก" }
     ]]
   ]);
 

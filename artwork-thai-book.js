@@ -934,7 +934,15 @@
     ["p-10", "assets/popup/bg-s13.webp"],
     ["p-11", "assets/popup/bg-s14.webp"],
     ["p-11b", "assets/popup/bg-s15.webp"],
-    ["p-12", "assets/popup/bg-s16.webp"]
+    ["p-12", "assets/popup/bg-s16.webp"],
+    ["p-13", "assets/popup/bg-s17.webp"],
+    ["p-14", "assets/popup/bg-s18.webp"],
+    ["p-15", "assets/popup/bg-s19.webp"],
+    ["p-16", "assets/popup/bg-s20.webp"],
+    ["p-17", "assets/popup/bg-s21.webp"],
+    ["p-18", "assets/popup/bg-s22.webp"],
+    ["p-19", "assets/popup/bg-s23.webp"],
+    ["p-20", "assets/popup/bg-s24.webp"]
   ]);
   const ILLUSTRATED_CUTOUTS = {
     chedi: { url: "assets/popup/cutout-chedi.png?v=p1-nb-1", w: 640, h: 780 },
@@ -985,7 +993,31 @@
     "s15-dish": { url: "assets/popup/cutout-s15-dish.webp", w: 499, h: 375 },
     "s16-loom": { url: "assets/popup/cutout-s16-loom.webp", w: 720, h: 667 },
     "s16-model": { url: "assets/popup/cutout-s16-model.webp", w: 293, h: 720 },
-    "s16-brocade": { url: "assets/popup/cutout-s16-brocade.webp", w: 720, h: 566 }
+    "s16-brocade": { url: "assets/popup/cutout-s16-brocade.webp", w: 720, h: 566 },
+    "s17-niello": { url: "assets/popup/cutout-s17-niello.webp", w: 720, h: 551 },
+    "s17-jars": { url: "assets/popup/cutout-s17-jars.webp", w: 465, h: 345 },
+    "s17-cup": { url: "assets/popup/cutout-s17-cup.webp", w: 407, h: 332 },
+    "s18-woman": { url: "assets/popup/cutout-s18-woman.webp", w: 257, h: 718 },
+    "s18-bag": { url: "assets/popup/cutout-s18-bag.webp", w: 573, h: 614 },
+    "s18-fibers": { url: "assets/popup/cutout-s18-fibers.webp", w: 577, h: 416 },
+    "s19-soup": { url: "assets/popup/cutout-s19-soup.webp", w: 582, h: 406 },
+    "s19-sweets": { url: "assets/popup/cutout-s19-sweets.webp", w: 574, h: 441 },
+    "s19-tray": { url: "assets/popup/cutout-s19-tray.webp", w: 720, h: 699 },
+    "s20-fish": { url: "assets/popup/cutout-s20-fish.webp", w: 592, h: 632 },
+    "s20-herbs": { url: "assets/popup/cutout-s20-herbs.webp", w: 611, h: 516 },
+    "s20-soup": { url: "assets/popup/cutout-s20-soup.webp", w: 718, h: 622 },
+    "s21-cook": { url: "assets/popup/cutout-s21-cook.webp", w: 627, h: 688 },
+    "s21-offering": { url: "assets/popup/cutout-s21-offering.webp", w: 575, h: 697 },
+    "s21-sweets": { url: "assets/popup/cutout-s21-sweets.webp", w: 682, h: 557 },
+    "s22-woman": { url: "assets/popup/cutout-s22-woman.webp", w: 565, h: 704 },
+    "s22-basket": { url: "assets/popup/cutout-s22-basket.webp", w: 586, h: 529 },
+    "s22-peeled": { url: "assets/popup/cutout-s22-peeled.webp", w: 673, h: 595 },
+    "s23-women": { url: "assets/popup/cutout-s23-women.webp", w: 554, h: 691 },
+    "s23-wok": { url: "assets/popup/cutout-s23-wok.webp", w: 600, h: 700 },
+    "s23-snacks": { url: "assets/popup/cutout-s23-snacks.webp", w: 686, h: 497 },
+    "s24-vendor": { url: "assets/popup/cutout-s24-vendor.webp", w: 352, h: 720 },
+    "s24-basin": { url: "assets/popup/cutout-s24-basin.webp", w: 699, h: 530 },
+    "s24-peeled": { url: "assets/popup/cutout-s24-peeled.webp", w: 676, h: 586 }
   };
 
   BASE.hasIllustratedBackdrop = (sceneKey, stage) =>
