@@ -1810,7 +1810,7 @@
     frontCoverMat.map = texture;
     frontCoverMat.needsUpdate = true;
     coverNeedsRender = true;
-    document.querySelector(".map-subtitle").textContent = `${bookTitle} · ${bookSubtitle}`;
+    document.querySelector(".map-subtitle").textContent = `${bookTitle} ${bookSubtitle}`;
   }
 
   function firstIncomplete() {

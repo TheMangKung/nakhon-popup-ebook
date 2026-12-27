@@ -236,7 +236,7 @@
     ctx.font = '700 23px "TH SarabunPSK", "Sarabun", sans-serif';
     ctx.fillStyle = "#7a6f62";
     ctx.textAlign = side === "left" ? "left" : "right";
-    ctx.fillText(side === "left" ? "ณ ฅอนแห่งศรัทธา" : (stage.chapter || ""), side === "left" ? xStart : xEnd, 62);
+    ctx.fillText(side === "left" ? "รอยเรื่อง รอยรส เมือง ณ ฅอน" : (stage.chapter || ""), side === "left" ? xStart : xEnd, 62);
     ctx.strokeStyle = "rgba(120, 102, 78, 0.22)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -356,11 +356,11 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#18181b";
       ctx.font = '700 54px "TH SarabunPSK", "Sarabun", sans-serif';
-      ctx.fillText("ณ ฅอนแห่งศรัทธา", cx, 502);
+      ctx.fillText("รอยเรื่อง รอยรส", cx, 502);
 
       ctx.fillStyle = "#c2410c";
       ctx.font = '700 35px "TH SarabunPSK", "Sarabun", sans-serif';
-      ctx.fillText("มนตราบรมมหาธาตุ", cx, 552);
+      ctx.fillText("เมือง ณ ฅอน", cx, 552);
 
       ctx.fillStyle = "#71717a";
       ctx.font = '400 24px "TH SarabunPSK", "Sarabun", sans-serif';
