@@ -2291,9 +2291,9 @@
     const { bookTitle, bookSubtitle } = state.data;
     const texture = window.BOOK_ARTWORK.createCoverTexture(bookTitle, bookSubtitle, () => {
       coverNeedsRender = true;
-      if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover-title-v3.png";
+      if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-original-4";
     });
-    if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover-title-v3.png";
+    if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-original-4";
     document.getElementById("cover-title").textContent = bookTitle;
     document.getElementById("cover-subtitle").textContent = bookSubtitle;
     document.getElementById("cover-fallback-btn").setAttribute("aria-label", `เปิดหนังสือ ${bookTitle}`);
