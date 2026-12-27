@@ -216,6 +216,7 @@
     preferredMode: loadReadingMode(),
     room: "library",
     darkTheme: false,
+    cozyDarkRoom: true,
     storyOpen: false,
     spotTarget: null,
     travelling: false,
@@ -761,35 +762,68 @@
   scene.add(coverFurniture);
 
   const floorTexture = window.BOOK_ARTWORK.createWoodTexture("warm");
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.22, 19), new THREE.MeshStandardMaterial({ map: floorTexture, color: "#e4bdd8", roughness: 0.93 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.22, 19), new THREE.MeshStandardMaterial({ map: floorTexture, color: "#2b2024", roughness: 0.94 }));
   floor.position.set(0, -1.44, 0);
   floor.receiveShadow = true;
+  floor.visible = false;
   coverFurniture.add(floor);
 
   const oak = new THREE.MeshStandardMaterial({
-    map: window.BOOK_ARTWORK.createWoodTexture("warm"), color: "#ce9867", roughness: 0.85
+    map: window.BOOK_ARTWORK.createWoodTexture("dark"),
+    color: "#6a4a37",
+    roughness: 0.82,
+    metalness: 0.04
   });
-  const tabletop = new THREE.Mesh(new THREE.CylinderGeometry(3.78, 3.54, 0.27, 64), oak);
+  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(36, 0.3, 26), oak);
   tabletop.position.set(1.67, -0.15, 0);
-  tabletop.castShadow = true;
+  tabletop.castShadow = false;
   tabletop.receiveShadow = true;
   coverFurniture.add(tabletop);
 
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.23, 1.1, 24), oak);
   base.position.set(1.67, -0.8, 0);
+  base.visible = false;
   coverFurniture.add(base);
 
   const matEdge = new THREE.Mesh(new THREE.BoxGeometry(5.28, 0.04, 5.0), new THREE.MeshStandardMaterial({ color: "#f1cfb0", roughness: 0.87 }));
   matEdge.position.set(1.67, 0, 0);
+  matEdge.visible = false;
   coverFurniture.add(matEdge);
   const mat = new THREE.Mesh(new THREE.BoxGeometry(5.15, 0.02, 4.87), new THREE.MeshStandardMaterial({ color: "#a9bd92", roughness: 0.97 }));
   mat.position.set(1.67, 0.021, 0);
   mat.receiveShadow = true;
+  mat.visible = false;
   coverFurniture.add(mat);
 
-  const coverLight = new THREE.SpotLight("#ffdda8", 0.9, 21, Math.PI * 0.23, 0.65, 1.1);
-  coverLight.position.set(1.25, 7, 0.65);
-  coverLight.target.position.set(1.67, 0, 0);
+  // Soft warm golden pool of reading-lamp glow across the dark walnut desk
+  const poolCanvas = document.createElement("canvas");
+  poolCanvas.width = 512;
+  poolCanvas.height = 512;
+  const pctx = poolCanvas.getContext("2d");
+  const pgrad = pctx.createRadialGradient(256, 256, 24, 256, 256, 256);
+  pgrad.addColorStop(0, "rgba(255, 206, 132, 0.34)");
+  pgrad.addColorStop(0.36, "rgba(255, 182, 98, 0.16)");
+  pgrad.addColorStop(0.68, "rgba(220, 140, 68, 0.05)");
+  pgrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  pctx.fillStyle = pgrad;
+  pctx.fillRect(0, 0, 512, 512);
+  const lampPoolTex = new THREE.CanvasTexture(poolCanvas);
+  const lampPoolMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.8, 11.8),
+    new THREE.MeshBasicMaterial({
+      map: lampPoolTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  lampPoolMesh.rotation.x = -Math.PI / 2;
+  lampPoolMesh.position.set(1.67, 0.005, 0);
+  coverFurniture.add(lampPoolMesh);
+
+  const coverLight = new THREE.SpotLight("#ffd28a", 2.6, 26, Math.PI * 0.28, 0.88, 1.15);
+  coverLight.position.set(1.67, 7.2, 0.75);
+  coverLight.target.position.set(1.67, 0.1, 0);
   coverFurniture.add(coverLight, coverLight.target);
   let coverNeedsRender = true;
   const coverOffset = { x: 0, y: 0 };
@@ -1245,11 +1279,54 @@
   let pageTurn = null;
   let sceneMotion = null;
 
-  function setReadingLight(on) {
-    coverLight.intensity = on ? 0.9 : 0;
-    printedPageMaterials.forEach((material) => material.color.set(on ? "#ffffff" : "#b5ada0"));
-    lightButtons.forEach((button) => button.setAttribute("aria-pressed", String(on)));
+  function applyTableAtmosphere() {
+    const view = document.body.dataset.view;
+    if (view !== "cover" && state.mode !== "paper") return;
+    const cozy = Boolean(state.cozyDarkRoom);
+    if (cozy) {
+      scene.background.set("#110e16");
+      scene.fog.color.set("#110e16");
+      scene.fog.density = 0.036;
+      hemiLight.color.set("#4e3e5c");
+      hemiLight.groundColor.set("#1b1310");
+      hemiLight.intensity = 0.42;
+      keyLight.color.set("#ffdca8");
+      keyLight.intensity = 0.56;
+      coverLight.color.set("#ffd28a");
+      coverLight.intensity = 2.6;
+      lampPoint.color.set("#ffbe6b");
+      lampPoint.intensity = 1.15;
+      lampPoint.position.set(state.isOpen ? 0 : 1.67, 3.6, 0.6);
+      oak.color.set("#6a4a37");
+      lampPoolMesh.visible = true;
+      frontCoverMat.color.set("#fff7ea");
+      printedPageMaterials.forEach((material) => material.color.set("#faf1e2"));
+      if (state.isOpen && state.mode === "paper") roomGroup.visible = false;
+    } else {
+      scene.background.set("#efe8dc");
+      scene.fog.color.set("#efe8dc");
+      scene.fog.density = 0.012;
+      hemiLight.color.set("#fff9ee");
+      hemiLight.groundColor.set("#a88966");
+      hemiLight.intensity = 0.95;
+      keyLight.color.set("#fff4df");
+      keyLight.intensity = 1.2;
+      coverLight.intensity = 0.45;
+      lampPoint.intensity = 0.25;
+      oak.color.set("#c79569");
+      lampPoolMesh.visible = false;
+      frontCoverMat.color.set("#ffffff");
+      printedPageMaterials.forEach((material) => material.color.set("#ffffff"));
+      if (state.isOpen && state.mode === "paper") roomGroup.visible = true;
+    }
     coverNeedsRender = true;
+  }
+
+  function setReadingLight(on) {
+    state.cozyDarkRoom = Boolean(on);
+    document.body.classList.toggle("cozy-lamp-room", state.cozyDarkRoom);
+    lightButtons.forEach((button) => button.setAttribute("aria-pressed", String(state.cozyDarkRoom)));
+    applyTableAtmosphere();
   }
 
   function setPaperImmersive() {
@@ -2248,9 +2325,9 @@
   let camTransition = null;
   let reverseMotion = false;
   function getCoverCameraPose() {
-    const scale = Math.max(1, 0.88 / camera.aspect);
-    const target = new THREE.Vector3(1.66, 0.18, 0.08);
-    const offset = new THREE.Vector3(0.46 * scale, 7.6 * scale - 0.18, 4.65 * scale - 0.08);
+    const scale = Math.max(1, 0.92 / camera.aspect);
+    const target = new THREE.Vector3(1.66, 0.16, 0.04);
+    const offset = new THREE.Vector3(0, 7.65 * scale, 1.55 * scale);
     return { pos: target.clone().add(offset), target };
   }
   function seedWorldSkyFromCurrent() {
@@ -2461,7 +2538,7 @@
     popupDockEls.dock?.classList.add("is-entering");
 
     const startBg = scene.background.clone();
-    const targetBg = new THREE.Color("#f5f0e6");
+    const targetBg = new THREE.Color(state.cozyDarkRoom ? "#110e16" : "#efe8dc");
     const startHemi = hemiLight.intensity;
     const startKey = keyLight.intensity;
     const fromPos = camera.position.clone();
@@ -2558,7 +2635,7 @@
     const fromTarget = fromPopup ? popupBaseTarget.clone() : controls.target.clone();
     const coverPose = getCoverCameraPose();
     const startBg = scene.background.clone();
-    const targetBg = new THREE.Color("#f5f0e6");
+    const targetBg = new THREE.Color(state.cozyDarkRoom ? "#110e16" : "#efe8dc");
     if (!coverFurniture.visible) coverFurniture.visible = true;
     if (fromPopup) coverFurniture.position.y = -4.2;
 
@@ -2683,21 +2760,13 @@
       roomGroup.visible = false;
       worldBackdropGroup.visible = false;
       worldGoal = null;
-      scene.background.set("#f5f0e6");
-      scene.fog.color.set("#f5f0e6");
-      scene.fog.density = 0.012;
-      hemiLight.color.set("#fff9ee");
-      hemiLight.groundColor.set("#a88966");
-      hemiLight.intensity = 0.92;
-      keyLight.color.set("#fff4df");
-      keyLight.intensity = 1.18;
-      lampPoint.intensity = 0.25;
       setCameraInteractions("cover");
+      applyTableAtmosphere();
       if (!closingBook || map.motion.matches) {
         state.openProgress = 0;
         state.popupProgress = 0;
       }
-      frameCover(closingBook);
+      frameCover(false);
     }
     const button = document.getElementById("cover-start-btn");
     const next = resumeStageIndex();
@@ -2708,7 +2777,7 @@
   }
 
   function setCameraInteractions(view) {
-    const lockedReader = view === "popup" || view === "paper";
+    const lockedReader = view === "cover" || view === "popup" || view === "paper";
     controls.enabled = webglAvailable && !lockedReader;
     controls.enableDamping = !map.motion.matches && !lockedReader;
     controls.enableRotate = !lockedReader;
@@ -2721,23 +2790,16 @@
     controls.maxPolarAngle = Math.PI * (paperView ? 0.39 : 0.47);
   }
 
-  function frameCover(keepAngle = false) {
-    const scale = Math.max(1, 0.88 / camera.aspect);
-    const target = new THREE.Vector3(1.66, 0.18, 0.08);
-    const initialOffset = new THREE.Vector3(0.46 * scale, 7.6 * scale - 0.18, 4.65 * scale - 0.08);
-    const distance = initialOffset.length();
+  function frameCover() {
+    const pose = getCoverCameraPose();
+    const distance = pose.pos.distanceTo(pose.target);
     controls.maxDistance = Math.max(14.5, distance * 1.65);
-    if (keepAngle) {
-      const offset = camera.position.clone().sub(controls.target);
-      offset.setLength(THREE.MathUtils.clamp(offset.length(), distance * 0.82, distance * 1.4));
-      moveCameraTo(target.clone().add(offset).toArray(), target.toArray());
-    } else {
-      camera.position.copy(target).add(initialOffset);
-      controls.target.copy(target);
-      controls.update();
-      state.camGoal = null;
-      state.targetGoal = null;
-    }
+    camera.position.copy(pose.pos);
+    controls.target.copy(pose.target);
+    controls.update();
+    camera.lookAt(pose.target);
+    state.camGoal = null;
+    state.targetGoal = null;
     coverNeedsRender = true;
   }
 
@@ -3045,8 +3107,9 @@
       popupDockEls.dock?.classList.remove("is-entering");
       if (!coverFurniture.visible) buildRooms("library");
       coverFurniture.visible = true;
-      roomGroup.visible = true;
+      roomGroup.visible = !state.cozyDarkRoom;
       desk.visible = false;
+      applyTableAtmosphere();
     } else if (nextMode === "popup") {
       roomGroup.visible = false;
       desk.visible = false;
@@ -3125,8 +3188,6 @@
 
   function arrangeBookTable(progress) {
     coverFurniture.position.x = -1.67 * progress;
-    tabletop.scale.x = 1 + 0.22 * progress;
-    mat.scale.x = matEdge.scale.x = 1 + 0.4 * progress;
   }
 
   function setRoom(roomKey) {
@@ -3806,6 +3867,7 @@
     }
     renderKahootHud();
     renderCoverText();
+    setReadingLight(true);
     for (const [id, kind] of [["map-temple", "chedi"], ["map-lotus", "lotus"], ["map-lantern", "palm"]]) {
       const el = document.getElementById(id);
       if (el) el.src = window.BOOK_ARTWORK.getCutoutTexture(kind).image.toDataURL("image/png");

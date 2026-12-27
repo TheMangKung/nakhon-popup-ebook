@@ -22,8 +22,9 @@
 .auth-gate[hidden] {
   display: none !important;
 }
-body.theme-dark .auth-gate {
-  background: rgba(20, 16, 26, 0.82);
+body.theme-dark .auth-gate,
+body.cozy-lamp-room .auth-gate {
+  background: rgba(12, 9, 18, 0.72);
 }
 
 .auth-card {
@@ -36,11 +37,81 @@ body.theme-dark .auth-gate {
   box-shadow: 0 20px 48px rgba(45, 29, 60, 0.16), 0 2px 8px rgba(45, 29, 60, 0.06);
   color: #332741;
 }
-body.theme-dark .auth-card {
-  background: #2a2136;
-  border-color: rgba(255, 242, 227, 0.14);
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.48);
-  color: #fff2e3;
+body.theme-dark .auth-card,
+body.cozy-lamp-room .auth-card {
+  background: rgba(30, 24, 40, 0.92);
+  border-color: rgba(255, 222, 173, 0.16);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56);
+  color: #fbf3e6;
+}
+body.cozy-lamp-room .auth-emblem {
+  background: rgba(216, 166, 87, 0.16);
+  border-color: rgba(216, 166, 87, 0.34);
+}
+body.cozy-lamp-room .auth-subtitle,
+body.cozy-lamp-room .auth-lead,
+body.cozy-lamp-room .auth-loading {
+  color: #d7c5b2;
+}
+body.cozy-lamp-room .auth-stepper {
+  background: rgba(15, 11, 21, 0.72);
+  border-color: rgba(255, 222, 173, 0.12);
+}
+body.cozy-lamp-room .auth-step-item {
+  color: #cbb8a8;
+}
+body.cozy-lamp-room .auth-step-item.is-active {
+  background: rgba(216, 166, 87, 0.22);
+  color: #fff5e2;
+  box-shadow: inset 0 0 0 1px rgba(216, 166, 87, 0.44);
+}
+body.cozy-lamp-room .auth-step-num {
+  background: rgba(255, 242, 227, 0.14);
+}
+body.cozy-lamp-room .auth-step-item.is-active .auth-step-num {
+  background: #d49b4b;
+  color: #1b130a;
+}
+body.cozy-lamp-room .auth-teacher-entry {
+  border-top-color: rgba(255, 222, 173, 0.12);
+}
+body.cozy-lamp-room .auth-teacher-btn {
+  background: rgba(44, 35, 56, 0.85);
+  border-color: rgba(255, 222, 173, 0.16);
+  color: #f6ebdc;
+}
+body.cozy-lamp-room .auth-teacher-btn:hover {
+  background: rgba(58, 46, 72, 0.94);
+  border-color: rgba(216, 166, 87, 0.4);
+}
+body.cozy-lamp-room .auth-account-bar {
+  background: rgba(42, 34, 54, 0.9);
+  border-color: rgba(255, 222, 173, 0.14);
+}
+body.cozy-lamp-room .auth-account-email {
+  color: #f6ebdc;
+}
+body.cozy-lamp-room .auth-link-btn {
+  color: #f0c987;
+}
+body.cozy-lamp-room .auth-field > span:first-child {
+  color: #efe2d1;
+}
+body.cozy-lamp-room .auth-field input {
+  background: rgba(15, 11, 21, 0.72);
+  border-color: rgba(255, 222, 173, 0.2);
+  color: #fbf3e6;
+}
+body.cozy-lamp-room .auth-field input::placeholder {
+  color: #9e8c80;
+}
+body.cozy-lamp-room .auth-submit-btn {
+  background: #d49b4b;
+  border-color: #e0ad63;
+  color: #1b130a;
+}
+body.cozy-lamp-room .auth-submit-btn:hover:not(:disabled) {
+  background: #e0a858;
 }
 
 .auth-header {
@@ -528,9 +599,22 @@ body.theme-dark .auth-teacher-btn:hover {
   background: #f5eee6;
   border: 1px solid rgba(51, 39, 65, 0.09);
 }
-body.theme-dark .cover-progress-box {
-  background: #362a45;
-  border-color: rgba(255, 242, 227, 0.12);
+body.theme-dark .cover-progress-box,
+body.cozy-lamp-room .cover-progress-box {
+  background: rgba(15, 11, 21, 0.56);
+  border-color: rgba(255, 222, 173, 0.12);
+}
+body.cozy-lamp-room .cover-stat span {
+  color: #cbb8a8;
+}
+body.cozy-lamp-room .cover-stat strong {
+  color: #fff3e0;
+}
+body.cozy-lamp-room .cover-progress-track {
+  background: rgba(255, 242, 227, 0.14);
+}
+body.cozy-lamp-room .cover-progress-fill {
+  background: #d8a657;
 }
 .cover-progress-stats {
   display: grid;
