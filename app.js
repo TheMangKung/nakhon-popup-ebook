@@ -1656,6 +1656,32 @@
       { kind: "p4b-chedi", width: 2.28, height: 2.96, x: 0.58, z: -0.84, rotY: -0.06, label: "องค์พระบรมธาตุ" },
       { kind: "p4b-tree", width: 2.25, height: 2.35, x: -1.64, z: -0.30, rotY: 0.14, label: "ต้นไม้ในลานวัด" },
       { kind: "p4b-viharn", width: 2.24, height: 1.82, x: 1.30, z: 0.66, rotY: -0.12, label: "วิหารข้างพระบรมธาตุ" }
+    ]],
+    // The source image numbers follow the reader's displayed page numbers.
+    ["p-5", [
+      { kind: "s7-wall", width: 4.1, height: 1.90, x: 0, z: -0.75, label: "กำแพงเมืองเก่านครศรีธรรมราช" },
+      { kind: "s7-market", width: 2.2, height: 1.54, x: 1.43, z: 0.03, rotY: -0.11, label: "ซุ้มและสวนหน้ากำแพง" },
+      { kind: "s7-visitors", width: 1.60, height: 2.03, x: -1.16, z: 0.69, rotY: 0.11, label: "ผู้มาเที่ยวกำแพงเมือง" }
+    ]],
+    ["p-6", [
+      { kind: "s8-chedi", width: 2.34, height: 3.02, x: 0.77, z: -0.91, rotY: -0.06, label: "เจดีย์พระบรมธาตุ" },
+      { kind: "s8-viharn", width: 2.75, height: 2.14, x: -1.60, z: -0.23, rotY: 0.12, label: "วิหารหลังคาสีส้ม" },
+      { kind: "s8-cloth", width: 2.95, height: 1.65, x: 0.68, z: 0.76, rotY: -0.11, label: "ผู้ถือผ้าเหลือง" }
+    ]],
+    ["p-7", [
+      { kind: "s9-pour", width: 1.67, height: 2.50, x: 1.23, z: -0.53, rotY: -0.13, label: "คนเทส่วนผสมข้าวยาคู" },
+      { kind: "s9-rice", width: 2.40, height: 2.40, x: -1.04, z: -0.05, rotY: 0.11, label: "คนกวนข้าวยาคู" },
+      { kind: "s9-dessert", width: 1.80, height: 1.41, x: 1.45, z: 0.87, rotY: -0.12, label: "ถาดขนมและใบตอง" }
+    ]],
+    ["p-7b", [
+      { kind: "s10-chedi", width: 2.16, height: 3.04, x: -1.33, z: -0.84, rotY: 0.08, label: "เจดีย์ห่มผ้าเหลือง" },
+      { kind: "s10-parasol", width: 1.35, height: 2.45, x: 1.78, z: -0.11, rotY: -0.10, label: "ผู้ถือร่มในขบวน" },
+      { kind: "s10-parade", width: 3.1, height: 2.55, x: 0.17, z: 0.69, rotY: -0.12, label: "ขบวนแห่ผ้าขึ้นธาตุ" }
+    ]],
+    ["p-8", [
+      { kind: "s11-monks", width: 2.26, height: 1.68, x: -1.57, z: -0.53, rotY: 0.12, label: "พระสงฆ์และบาตร" },
+      { kind: "s11-cook", width: 2.16, height: 2.27, x: 1.60, z: -0.18, rotY: -0.12, label: "คนทำขนมหน้าเตาถ่าน" },
+      { kind: "s11-fire", width: 2.55, height: 2.40, x: 0.00, z: 0.72, label: "กองไฟในประเพณีให้ทานไฟ" }
     ]]
   ]);
 

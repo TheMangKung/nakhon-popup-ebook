@@ -924,7 +924,12 @@
     ["p-3", "assets/popup/bg-p3.webp"],
     ["p-3b", "assets/popup/bg-p3b.webp"],
     ["p-4", "assets/popup/bg-p4.webp"],
-    ["p-4b", "assets/popup/bg-p4b.webp"]
+    ["p-4b", "assets/popup/bg-p4b.webp"],
+    ["p-5", "assets/popup/bg-s7.webp"],
+    ["p-6", "assets/popup/bg-s8.webp"],
+    ["p-7", "assets/popup/bg-s9.webp"],
+    ["p-7b", "assets/popup/bg-s10.webp"],
+    ["p-8", "assets/popup/bg-s11.webp"]
   ]);
   const ILLUSTRATED_CUTOUTS = {
     chedi: { url: "assets/popup/cutout-chedi.png?v=p1-nb-1", w: 640, h: 780 },
@@ -945,7 +950,22 @@
     "p4-boat": { url: "assets/popup/cutout-p4-boat.webp", w: 647, h: 271 },
     "p4b-tree": { url: "assets/popup/cutout-p4b-tree.webp", w: 620, h: 666 },
     "p4b-chedi": { url: "assets/popup/cutout-p4b-chedi.webp", w: 404, h: 699 },
-    "p4b-viharn": { url: "assets/popup/cutout-p4b-viharn.webp", w: 578, h: 570 }
+    "p4b-viharn": { url: "assets/popup/cutout-p4b-viharn.webp", w: 578, h: 570 },
+    "s7-wall": { url: "assets/popup/cutout-s7-wall.webp", w: 720, h: 324 },
+    "s7-visitors": { url: "assets/popup/cutout-s7-visitors.webp", w: 397, h: 599 },
+    "s7-market": { url: "assets/popup/cutout-s7-market.webp", w: 662, h: 501 },
+    "s8-viharn": { url: "assets/popup/cutout-s8-viharn.webp", w: 720, h: 533 },
+    "s8-chedi": { url: "assets/popup/cutout-s8-chedi.webp", w: 473, h: 720 },
+    "s8-cloth": { url: "assets/popup/cutout-s8-cloth.webp", w: 653, h: 424 },
+    "s9-rice": { url: "assets/popup/cutout-s9-rice.webp", w: 580, h: 720 },
+    "s9-pour": { url: "assets/popup/cutout-s9-pour.webp", w: 419, h: 708 },
+    "s9-dessert": { url: "assets/popup/cutout-s9-dessert.webp", w: 664, h: 647 },
+    "s10-chedi": { url: "assets/popup/cutout-s10-chedi.webp", w: 420, h: 720 },
+    "s10-parade": { url: "assets/popup/cutout-s10-parade.webp", w: 637, h: 720 },
+    "s10-parasol": { url: "assets/popup/cutout-s10-parasol.webp", w: 326, h: 720 },
+    "s11-monks": { url: "assets/popup/cutout-s11-monks.webp", w: 690, h: 456 },
+    "s11-fire": { url: "assets/popup/cutout-s11-fire.webp", w: 720, h: 683 },
+    "s11-cook": { url: "assets/popup/cutout-s11-cook.webp", w: 629, h: 665 }
   };
 
   BASE.hasIllustratedBackdrop = (sceneKey, stage) =>
