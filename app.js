@@ -3207,8 +3207,7 @@
       frameCover(false);
     }
     const button = document.getElementById("cover-start-btn");
-    const next = resumeStageIndex();
-    button.firstChild.nodeValue = next > 0 ? "อ่านต่อ " : "เปิดหนังสือ ";
+    button.firstChild.nodeValue = "เปิดหนังสือ";
     if (focus) button.focus({ preventScroll: true });
     else if (webglAvailable) updateCoverFraming(true, 1);
     mascot?.notifyViewChange();
@@ -3243,8 +3242,7 @@
 
   function openFromCover() {
     if (state.travelling || document.body.dataset.view !== "cover") return;
-    const index = resumeStageIndex();
-    openBook(index, !map.motion.matches);
+    openBook(0, !map.motion.matches);
     if (!webglAvailable) return;
     const paper = state.mode === "paper";
     if (!paper) {
