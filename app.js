@@ -3162,10 +3162,13 @@
     }
     state.travelling = true;
     mapEl?.classList.add("is-map-leaving");
-    await new Promise((r) => setTimeout(r, 300));
+    try {
+      await new Promise((r) => setTimeout(r, 300));
+    } finally {
+      mapEl?.classList.remove("is-map-leaving");
+      state.travelling = false;
+    }
     showCover(true);
-    mapEl?.classList.remove("is-map-leaving");
-    state.travelling = false;
   }
 
   function revealMap() {
