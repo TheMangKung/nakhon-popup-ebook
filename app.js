@@ -2180,7 +2180,20 @@
     const prevInteractiveLen = interactiveCutouts.length;
     const prevAnimLen = animatedItems.length;
 
-    const illustratedPieces = ILLUSTRATED_POPUP_PIECES.get(stage.id);
+    const chapterTitles = {
+      "p-3": [3, "รากเหง้าเล่าขาน"],
+      "p-4": [5, "ถิ่นสถานบ้านเมือง"],
+      "p-6": [8, "วิถีศรีวัฒนธรรม"],
+      "p-9": [12, "ศรัทธามหาเวท"],
+      "p-11b": [15, "มรดกศิลป์ถิ่นนคร"],
+      "p-15": [19, "สำรับรสเมืองคอน"]
+    };
+    const chapterTitle = chapterTitles[stage.id];
+    const basePieces = ILLUSTRATED_POPUP_PIECES.get(stage.id);
+    const illustratedPieces = chapterTitle && basePieces
+      ? [...basePieces, { kind: `chapter-${chapterTitle[0]}`, width: 3.85, height: 1.52,
+          x: 0, z: 1.15, label: chapterTitle[1] }]
+      : basePieces;
     if (illustratedPieces) {
       illustratedPieces.forEach((piece, index) => {
         add({ ...piece, fitTexture: true, depth: 0.08 }, index + 1);
