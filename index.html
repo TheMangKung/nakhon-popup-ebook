@@ -12,7 +12,7 @@
   />
   <link rel="stylesheet" href="styles.css?v=fondue-1" />
   <link rel="stylesheet" href="game.css?v=fondue-1" />
-  <link rel="stylesheet" href="storybook.css?v=fondue-1" />
+  <link rel="stylesheet" href="storybook.css?v=island-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
   <link rel="stylesheet" href="auth.css?v=auth-1" />
   <link rel="icon" href="data:," />
@@ -125,37 +125,51 @@
     </div>
   </main>
   <main id="map-lobby" class="map-lobby" aria-labelledby="map-title">
-    <aside class="map-guide">
-      <button id="map-cover-btn" class="map-cover-btn" type="button">‹ ปกหนังสือ</button>
-      <h1 id="map-title" tabindex="-1">เส้นทางเมืองคอน</h1>
-      <p class="map-subtitle">มนตราบรมมหาธาตุ</p>
-      <div class="map-resume-summary">
-        <p id="map-next-index"></p>
-        <strong id="map-next-title"></strong>
+    <div class="map-ocean-fx" aria-hidden="true">
+      <span class="sea-cloud c1"></span>
+      <span class="sea-cloud c2"></span>
+      <span class="sea-ripple r1"></span>
+      <span class="sea-ripple r2"></span>
+      <span class="sea-ripple r3"></span>
+    </div>
+
+    <header class="map-hud-top">
+      <div class="map-hud-left">
+        <button id="map-cover-btn" class="map-cover-btn" type="button">‹ ปกหนังสือ</button>
+        <div class="map-brand-pill">
+          <h1 id="map-title" tabindex="-1">เส้นทางเมืองคอน</h1>
+          <p class="map-subtitle">มนตราบรมมหาธาตุ</p>
+        </div>
       </div>
-      <div class="map-actions">
-        <button id="map-resume" class="accent-btn" type="button">เริ่มด่าน 1 <span aria-hidden="true">→</span></button>
+      <div class="map-hud-right">
+        <div id="map-progress" class="map-progress" aria-live="polite"></div>
         <button id="map-toc-btn" class="pill-btn" type="button" aria-keyshortcuts="T">สารบัญ</button>
       </div>
-      <div id="map-progress" class="map-progress" aria-live="polite"></div>
-      <ul class="map-legend" aria-label="สถานะด่าน">
-        <li><span class="legend-current"></span>เปิดให้อ่าน</li>
-        <li><span class="legend-completed"></span>ผ่านแล้ว</li>
-        <li><span class="legend-locked"></span>ยังล็อก</li>
-      </ul>
-    </aside>
+    </header>
+
     <div id="map-viewport" class="map-viewport" aria-label="เส้นทางด่านในหนังสือ">
       <div id="map-camera" class="map-camera">
-        <div class="map-garden" aria-hidden="true">
-          <img id="map-temple" class="map-sticker map-temple" alt="" />
-          <img id="map-lotus" class="map-sticker map-lotus" alt="" />
-          <img id="map-lantern" class="map-sticker map-lantern" alt="" />
-        </div>
+        <img class="map-island-img" src="assets/nakhon-island.png?v=island-1" alt="" />
         <svg id="map-route" class="map-route" aria-hidden="true"></svg>
         <div id="map-nodes" class="map-nodes"></div>
         <span id="map-pin" class="map-pin" aria-hidden="true" hidden></span>
       </div>
     </div>
+
+    <footer class="map-hud-bottom">
+      <div class="map-resume-pill">
+        <div class="map-resume-summary">
+          <p id="map-next-index"></p>
+          <strong id="map-next-title"></strong>
+        </div>
+        <button id="map-resume" class="accent-btn" type="button">เริ่มด่าน 1 <span aria-hidden="true">→</span></button>
+      </div>
+      <ul class="map-legend" aria-label="สถานะด่าน">
+        <li><span class="legend-current"></span>เปิดให้อ่าน</li>
+        <li><span class="legend-completed"></span>ผ่านแล้ว</li>
+        <li><span class="legend-locked"></span>ยังล็อก</li>
+      </ul>
+    </footer>
   </main>
   <button id="skip-warp" class="pill-btn skip-warp" type="button" hidden>ข้ามแอนิเมชัน</button>
   <p id="webgl-fallback" class="webgl-fallback" hidden>อุปกรณ์นี้เปิดฉาก 3D ไม่ได้ ยังอ่านและทำควิซได้ในโหมดหนังสือ</p>
@@ -467,11 +481,11 @@
   <script src="content-data.js?v=yaku-1"></script>
   <script src="artwork.js?v=fondue-1"></script>
   <script src="artwork-thai-book.js?v=fondue-1"></script>
-  <script src="stage-map.js?v=yaku-1"></script>
+  <script src="stage-map.js?v=island-1"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="auth.js?v=auth-1"></script>
-  <script src="app.js?v=auth-1"></script>
+  <script src="app.js?v=island-1"></script>
 </body>
 </html>

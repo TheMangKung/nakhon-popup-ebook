@@ -3545,7 +3545,8 @@
     renderKahootHud();
     renderCoverText();
     for (const [id, kind] of [["map-temple", "chedi"], ["map-lotus", "lotus"], ["map-lantern", "palm"]]) {
-      document.getElementById(id).src = window.BOOK_ARTWORK.getCutoutTexture(kind).image.toDataURL("image/png");
+      const el = document.getElementById(id);
+      if (el) el.src = window.BOOK_ARTWORK.getCutoutTexture(kind).image.toDataURL("image/png");
     }
     if (hasStageJump) {
       openBook(stageParam - 1, false);
