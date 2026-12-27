@@ -1758,9 +1758,7 @@
       { kind: "s17-cup", width: 1.62, height: 1.54, x: 1.68, z: 0.77, rotY: -0.10, label: "ถ้วยถมลายทอง" }
     ]],
     ["p-14", [
-      { kind: "s18-woman", width: 1.85, height: 2.80, x: 1.44, z: -0.55, rotY: -0.13, label: "หญิงสวมชุดไทยถือภาชนะสาน" },
-      { kind: "s18-bag", width: 2.56, height: 2.55, x: -1.12, z: -0.14, rotY: 0.12, label: "กระเป๋าย่านลิเภาหูทอง" },
-      { kind: "s18-fibers", width: 2.01, height: 1.18, x: 0.57, z: 0.85, label: "เส้นสานและตะกร้าใบเล็ก" }
+      { kind: "s18-people", width: 5.35, height: 3.72, x: 0, z: 0.15, label: "บุคคลทั้งสามในภาพ" }
     ]],
     ["p-15", [
       { kind: "s19-soup", width: 2.06, height: 1.60, x: -1.58, z: -0.32, rotY: 0.13, label: "ถ้วยแกงปลาและข้าวสวย" },

@@ -1032,6 +1032,7 @@
     "s17-niello": { url: "assets/popup/cutout-s17-niello.webp", w: 720, h: 551 },
     "s17-jars": { url: "assets/popup/cutout-s17-jars.webp", w: 465, h: 345 },
     "s17-cup": { url: "assets/popup/cutout-s17-cup.webp", w: 407, h: 332 },
+    "s18-people": { url: "assets/popup/cutout-s18-people.webp", w: 968, h: 671 },
     "s18-woman": { url: "assets/popup/cutout-s18-woman.webp", w: 257, h: 718 },
     "s18-bag": { url: "assets/popup/cutout-s18-bag.webp", w: 573, h: 614 },
     "s18-fibers": { url: "assets/popup/cutout-s18-fibers.webp", w: 577, h: 416 },
