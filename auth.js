@@ -119,8 +119,50 @@
   const teResetAllBtn = document.getElementById("te-reset-all-btn");
   const teSaveBtn = document.getElementById("te-save-btn");
 
+  // Live Split-View Mini-Word Studio elements
+  const teacherCard = teacherModal?.querySelector(".teacher-card");
+  const teFmtBoldBtn = document.getElementById("te-fmt-bold-btn");
+  const teFmtItalicBtn = document.getElementById("te-fmt-italic-btn");
+  const teFmtBreakBtn = document.getElementById("te-fmt-break-btn");
+  const tePreviewBtns = Array.from(document.querySelectorAll("[data-te-preview]"));
+  const tePreviewBookWrap = document.getElementById("te-preview-book-wrap");
+  const tePreviewDockWrap = document.getElementById("te-preview-dock-wrap");
+  const teFontScale = document.getElementById("te-font-scale");
+  const teAlignBtns = Array.from(document.querySelectorAll("[data-te-align]"));
+  const teQuoteSide = document.getElementById("te-quote-side");
+  const teColorTitle = document.getElementById("te-color-title");
+  const teColorBody = document.getElementById("te-color-body");
+  const teColorAccent = document.getElementById("te-color-accent");
+  const teResetLayoutBtn = document.getElementById("te-reset-layout-btn");
+  const tePreviewStage = teacherModal?.querySelector(".te-preview-stage");
+  const tePreviewCanvas = document.getElementById("te-preview-canvas");
+  const teImgOverlay = document.getElementById("te-img-overlay");
+  const teImgResizeHandle = document.getElementById("te-img-resize-handle");
+  const tePreviewOverflow = document.getElementById("te-preview-overflow");
+  const teImgModeBtns = Array.from(document.querySelectorAll("[data-te-img-mode]"));
+  const teImgWidthRange = document.getElementById("te-img-width-range");
+  const teImgWidthVal = document.getElementById("te-img-width-val");
+  const teImgLeftBtn = document.getElementById("te-img-left-btn");
+  const teImgRightBtn = document.getElementById("te-img-right-btn");
+  const teImgCenterBtn = document.getElementById("te-img-center-btn");
+  const tePdChip = document.getElementById("te-pd-chip");
+  const tePdPage = document.getElementById("te-pd-page");
+  const tePdTitle = document.getElementById("te-pd-title");
+  const tePdSubtitle = document.getElementById("te-pd-subtitle");
+  const tePdQuote = document.getElementById("te-pd-quote");
+  const tePdBody = document.getElementById("te-pd-body");
+  const tePdSource = document.getElementById("te-pd-source");
+  const tePdHotspots = document.getElementById("te-pd-hotspots");
+
   const cloneObj = (o) => JSON.parse(JSON.stringify(o));
   const MAX_BOOK_PAGES = 60;
+  const normalizePaperLayout = (raw) => window.BOOK_ARTWORK?.normalizePaperLayout
+    ? window.BOOK_ARTWORK.normalizePaperLayout(raw)
+    : {
+        fontScale: "auto", textAlign: "left", quoteSide: "auto",
+        titleColor: "#31233c", bodyColor: "#31233c", accentColor: "#705280",
+        image: { mode: "auto", side: 1, x: 0.5, y: 0.58, width: 0.56 }
+      };
 
   let client = null;
   let currentSession = null;
@@ -139,6 +181,12 @@
   let activeChallengeMode = "none";
   let activeOptCount = 4;
   let activeTeacherTab = "scores";
+  let activePreviewMode = "book";
+  let previewRaf = 0;
+  let lastPreviewMeta = { imageRect: null, regions: [] };
+  let lastFocusedTextEl = null;
+  let imgDragState = null;
+  let justDraggedOverlay = false;
 
   function setFieldError(input, errEl, message) {
     if (input) {
@@ -767,9 +815,241 @@
         theme: { matColor: String(sc.theme?.matColor || "#ebe2cf").toLowerCase() },
         hotspots: hs
       },
+      paperLayout: normalizePaperLayout(s?.paperLayout),
       minigame: mg,
       quiz
     };
+  }
+
+  function appendFormattedRuns(el, text) {
+    if (!el) return;
+    el.replaceChildren();
+    const runs = window.BOOK_ARTWORK?.parseInlineRuns
+      ? window.BOOK_ARTWORK.parseInlineRuns(text)
+      : [{ text: String(text || ""), bold: false, italic: false }];
+    runs.forEach((r) => {
+      if (!r.text) return;
+      if (r.bold && r.italic) {
+        const s = document.createElement("strong");
+        const em = document.createElement("em");
+        em.textContent = r.text;
+        s.appendChild(em);
+        el.appendChild(s);
+      } else if (r.bold) {
+        const s = document.createElement("strong");
+        s.textContent = r.text;
+        el.appendChild(s);
+      } else if (r.italic) {
+        const em = document.createElement("em");
+        em.textContent = r.text;
+        el.appendChild(em);
+      } else {
+        el.appendChild(document.createTextNode(r.text));
+      }
+    });
+  }
+
+  function ensureStagePaperLayout(st) {
+    if (!st) return null;
+    st.paperLayout = normalizePaperLayout(st.paperLayout);
+    return st.paperLayout;
+  }
+
+  function syncLayoutControlsFromStage(st) {
+    const cfg = ensureStagePaperLayout(st);
+    if (!cfg) return;
+    if (teFontScale) teFontScale.value = cfg.fontScale;
+    teAlignBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teAlign === cfg.textAlign)));
+    if (teQuoteSide) teQuoteSide.value = cfg.quoteSide;
+    if (teColorTitle) teColorTitle.value = cfg.titleColor;
+    if (teColorBody) teColorBody.value = cfg.bodyColor;
+    if (teColorAccent) teColorAccent.value = cfg.accentColor;
+    teImgModeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teImgMode === cfg.image.mode)));
+    const pct = Math.round(cfg.image.width * 100);
+    if (teImgWidthRange) teImgWidthRange.value = String(pct);
+    if (teImgWidthVal) teImgWidthVal.textContent = `${pct}%`;
+  }
+
+  function positionImageOverlay(imageRect) {
+    if (!teImgOverlay) return;
+    if (!imageRect || !imageRect.hasImage) {
+      teImgOverlay.hidden = true;
+      return;
+    }
+    const leftPx = (imageRect.side === 1 ? 780 : 0) + imageRect.x;
+    teImgOverlay.style.left = `${(leftPx / 1560) * 100}%`;
+    teImgOverlay.style.top = `${(imageRect.y / 972) * 100}%`;
+    teImgOverlay.style.width = `${(imageRect.w / 1560) * 100}%`;
+    teImgOverlay.style.height = `${(imageRect.h / 972) * 100}%`;
+    teImgOverlay.hidden = false;
+  }
+
+  function renderDockLivePreview(st, idx, total) {
+    if (!tePdTitle) return;
+    if (tePdChip) tePdChip.textContent = st.category || "";
+    if (tePdPage) tePdPage.textContent = `หน้า ${idx + 1} / ${total}${st.sectionLabel ? " · บท " + st.sectionLabel : ""}`;
+    tePdTitle.textContent = st.title || "";
+    if (tePdSubtitle) {
+      tePdSubtitle.textContent = st.subtitle || "";
+      tePdSubtitle.hidden = !st.subtitle;
+    }
+    if (tePdQuote) {
+      const q = st.content?.quote || "";
+      tePdQuote.hidden = !q;
+      if (q) appendFormattedRuns(tePdQuote, q);
+      else tePdQuote.textContent = "";
+    }
+    if (tePdBody) {
+      tePdBody.replaceChildren();
+      (st.content?.body || []).forEach((para) => {
+        if (String(para || "").trim() === "---") return;
+        const p = document.createElement("p");
+        appendFormattedRuns(p, para);
+        tePdBody.appendChild(p);
+      });
+      const bullets = st.content?.bullets || [];
+      if (bullets.length) {
+        const ul = document.createElement("ul");
+        bullets.forEach((b) => {
+          const li = document.createElement("li");
+          appendFormattedRuns(li, b);
+          ul.appendChild(li);
+        });
+        tePdBody.appendChild(ul);
+      }
+    }
+    if (tePdSource) {
+      const src = st.content?.source || "";
+      tePdSource.textContent = src ? `ที่มา: ${src}` : "";
+      tePdSource.hidden = !src;
+    }
+    if (tePdHotspots) {
+      const hs = st.popupSceneConfig?.hotspots || [];
+      tePdHotspots.replaceChildren();
+      tePdHotspots.hidden = !hs.length;
+      hs.forEach((h) => {
+        const div = document.createElement("div");
+        const b = document.createElement("strong");
+        b.textContent = `${h.label}: `;
+        div.append(b, document.createTextNode(h.note || ""));
+        tePdHotspots.appendChild(div);
+      });
+    }
+  }
+
+  function renderLivePreviewNow() {
+    previewRaf = 0;
+    if (activeTeacherTab !== "editor" || !draftBook) return;
+    const idx = getSelectedStageIndex();
+    if (idx < 0) return;
+    const st = draftBook.stages[idx];
+    const total = draftBook.stages.length;
+    const previewStage = {
+      ...st,
+      number: idx + 1,
+      paperImage: draftStageImages[st.id] || "",
+      paperLayout: ensureStagePaperLayout(st)
+    };
+
+    if (activePreviewMode === "dock") {
+      renderDockLivePreview(previewStage, idx, total);
+      return;
+    }
+
+    if (!tePreviewCanvas || !window.BOOK_ARTWORK?.renderPrintedSpreadCanvases) return;
+    const res = window.BOOK_ARTWORK.renderPrintedSpreadCanvases(
+      previewStage,
+      total,
+      () => scheduleLivePreview(),
+      { scale: 1.0 }
+    );
+    const ctx = tePreviewCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 1560, 972);
+    ctx.drawImage(res.canvases[0], 0, 0, 780, 972);
+    ctx.drawImage(res.canvases[1], 780, 0, 780, 972);
+    // Subtle center spine crease divider
+    ctx.fillStyle = "rgba(70, 50, 82, 0.22)";
+    ctx.fillRect(778, 0, 4, 972);
+
+    lastPreviewMeta = {
+      imageRect: res.imageRect,
+      regions: res.regions || []
+    };
+    if (tePreviewOverflow) tePreviewOverflow.hidden = !res.overflow;
+    positionImageOverlay(res.imageRect);
+  }
+
+  function scheduleLivePreview() {
+    if (previewRaf) return;
+    previewRaf = requestAnimationFrame(renderLivePreviewNow);
+  }
+
+  function setPreviewMode(mode) {
+    activePreviewMode = mode === "dock" ? "dock" : "book";
+    tePreviewBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tePreview === activePreviewMode)));
+    if (tePreviewBookWrap) tePreviewBookWrap.hidden = activePreviewMode !== "book";
+    if (tePreviewDockWrap) tePreviewDockWrap.hidden = activePreviewMode !== "dock";
+    scheduleLivePreview();
+  }
+
+  function flashAndFocusField(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      el.focus({ preventScroll: true });
+      el.classList.remove("te-field-flash");
+      void el.offsetWidth;
+      el.classList.add("te-field-flash");
+    }, 60);
+  }
+
+  function applyTextWrapFormat(marker, placeholder) {
+    const target = (lastFocusedTextEl && [teBody, teBullets, teQuote].includes(lastFocusedTextEl))
+      ? lastFocusedTextEl
+      : teBody;
+    if (!target) return;
+    const start = target.selectionStart ?? target.value.length;
+    const end = target.selectionEnd ?? target.value.length;
+    const selected = target.value.slice(start, end) || placeholder;
+    const replacement = `${marker}${selected}${marker}`;
+    target.value = target.value.slice(0, start) + replacement + target.value.slice(end);
+    target.focus({ preventScroll: true });
+    target.setSelectionRange(start + marker.length, start + marker.length + selected.length);
+    captureCurrentFormIntoDraft();
+    scheduleLivePreview();
+    updateUnsavedIndicator();
+  }
+
+  function insertPageBreakInBody() {
+    if (!teBody) return;
+    const start = teBody.selectionStart ?? teBody.value.length;
+    const end = teBody.selectionEnd ?? teBody.value.length;
+    const before = teBody.value.slice(0, start);
+    const after = teBody.value.slice(end);
+    const lead = before && !before.endsWith("\n") ? "\n" : "";
+    const trail = after && !after.startsWith("\n") ? "\n" : "";
+    const ins = `${lead}---${trail}`;
+    teBody.value = before + ins + after;
+    const pos = before.length + ins.length;
+    teBody.focus({ preventScroll: true });
+    teBody.setSelectionRange(pos, pos);
+    captureCurrentFormIntoDraft();
+    scheduleLivePreview();
+    updateUnsavedIndicator();
+  }
+
+  function promoteImageModeToWrap(cfg) {
+    if (cfg.image.mode === "auto" || cfg.image.mode === "hidden") {
+      if (lastPreviewMeta.imageRect && cfg.image.mode === "auto") {
+        const r = lastPreviewMeta.imageRect;
+        cfg.image.side = r.side;
+        cfg.image.x = Number(Math.max(0.08, Math.min(0.92, (r.x + r.w / 2 - 55) / 670)).toFixed(3));
+        cfg.image.y = Number(Math.max(0.16, Math.min(0.86, (r.y + r.h / 2 - 112) / (890 - 112))).toFixed(3));
+        cfg.image.width = Number(Math.max(0.18, Math.min(0.88, r.w / 670)).toFixed(3));
+      }
+      cfg.image.mode = "wrap";
+    }
   }
 
   function buildV2PayloadFromBook(book) {
@@ -1183,6 +1463,7 @@
     if (teMatColor) teMatColor.value = matHex;
     if (teMatColorHex) teMatColorHex.textContent = matHex;
     renderHotspotsEditor(sc.hotspots || []);
+    syncLayoutControlsFromStage(st);
 
     if (st.minigame) {
       applyChallengeModeUI("minigame");
@@ -1210,6 +1491,7 @@
       applyQuizOptCountUI(4);
     }
     updateUnsavedIndicator();
+    scheduleLivePreview();
   }
 
   function selectEditorStage(stageId, savePrev = true) {
@@ -1223,6 +1505,7 @@
   function setTeacherTab(tab) {
     activeTeacherTab = tab === "editor" ? "editor" : "scores";
     const isEditor = activeTeacherTab === "editor";
+    teacherCard?.classList.toggle("is-editor-mode", isEditor);
     teacherTabScores?.setAttribute("aria-selected", String(!isEditor));
     teacherTabEditor?.setAttribute("aria-selected", String(isEditor));
     if (teacherPanelScores) teacherPanelScores.hidden = isEditor;
@@ -1235,6 +1518,7 @@
       }
       renderEditorStageList();
       if (selectedStageId) loadEditorFormForStage(selectedStageId);
+      scheduleLivePreview();
     }
   }
 
@@ -1734,12 +2018,240 @@
       captureCurrentFormIntoDraft();
       if (teStageCategory) teStageCategory.textContent = String(teCategory?.value || "").trim();
       updateUnsavedIndicator();
+      scheduleLivePreview();
     });
     teEditorForm?.addEventListener("change", () => {
       captureCurrentFormIntoDraft();
       renderEditorStageList();
       updateUnsavedIndicator();
+      scheduleLivePreview();
     });
+    [teBody, teBullets, teQuote].forEach((el) => {
+      el?.addEventListener("focus", () => { lastFocusedTextEl = el; });
+    });
+    teFmtBoldBtn?.addEventListener("click", () => applyTextWrapFormat("**", "ข้อความตัวหนา"));
+    teFmtItalicBtn?.addEventListener("click", () => applyTextWrapFormat("*", "ข้อความตัวเอียง"));
+    teFmtBreakBtn?.addEventListener("click", insertPageBreakInBody);
+
+    tePreviewBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setPreviewMode(btn.dataset.tePreview));
+    });
+    teFontScale?.addEventListener("change", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      ensureStagePaperLayout(st).fontScale = teFontScale.value;
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    });
+    teAlignBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const st = getSelectedStage();
+        if (!st) return;
+        ensureStagePaperLayout(st).textAlign = btn.dataset.teAlign;
+        syncLayoutControlsFromStage(st);
+        scheduleLivePreview();
+        updateUnsavedIndicator();
+      });
+    });
+    teQuoteSide?.addEventListener("change", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      ensureStagePaperLayout(st).quoteSide = teQuoteSide.value;
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    });
+    [
+      [teColorTitle, "titleColor"],
+      [teColorBody, "bodyColor"],
+      [teColorAccent, "accentColor"]
+    ].forEach(([input, prop]) => {
+      input?.addEventListener("input", () => {
+        const st = getSelectedStage();
+        if (!st) return;
+        ensureStagePaperLayout(st)[prop] = input.value.toLowerCase();
+        scheduleLivePreview();
+        updateUnsavedIndicator();
+      });
+    });
+    teResetLayoutBtn?.addEventListener("click", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      st.paperLayout = normalizePaperLayout({});
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+      showTeStatus("รีเซ็ตการจัดหน้าและตำแหน่งรูปกลับเป็นอัตโนมัติแล้ว", true);
+    });
+    teImgModeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const st = getSelectedStage();
+        if (!st) return;
+        const cfg = ensureStagePaperLayout(st);
+        const nextMode = btn.dataset.teImgMode;
+        if ((nextMode === "wrap" || nextMode === "float") && cfg.image.mode === "auto" && lastPreviewMeta.imageRect) {
+          promoteImageModeToWrap(cfg);
+        }
+        cfg.image.mode = nextMode;
+        syncLayoutControlsFromStage(st);
+        scheduleLivePreview();
+        updateUnsavedIndicator();
+      });
+    });
+    teImgWidthRange?.addEventListener("input", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      const cfg = ensureStagePaperLayout(st);
+      promoteImageModeToWrap(cfg);
+      const pct = Math.max(18, Math.min(88, Number(teImgWidthRange.value) || 56));
+      cfg.image.width = Number((pct / 100).toFixed(3));
+      if (teImgWidthVal) teImgWidthVal.textContent = `${pct}%`;
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    });
+    teImgLeftBtn?.addEventListener("click", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      const cfg = ensureStagePaperLayout(st);
+      promoteImageModeToWrap(cfg);
+      cfg.image.side = 0;
+      cfg.image.x = 0.5;
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    });
+    teImgRightBtn?.addEventListener("click", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      const cfg = ensureStagePaperLayout(st);
+      promoteImageModeToWrap(cfg);
+      cfg.image.side = 1;
+      cfg.image.x = 0.5;
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    });
+    teImgCenterBtn?.addEventListener("click", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      const cfg = ensureStagePaperLayout(st);
+      promoteImageModeToWrap(cfg);
+      cfg.image.x = 0.5;
+      cfg.image.y = 0.52;
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    });
+
+    // Click-to-focus text fields on live preview canvas
+    tePreviewCanvas?.addEventListener("click", (e) => {
+      if (justDraggedOverlay) {
+        justDraggedOverlay = false;
+        return;
+      }
+      const rect = tePreviewCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = ((e.clientX - rect.left) / rect.width) * 1560;
+      const py = ((e.clientY - rect.top) / rect.height) * 972;
+      const side = px >= 780 ? 1 : 0;
+      const localX = side === 1 ? px - 780 : px;
+      const hit = (lastPreviewMeta.regions || []).find((r) =>
+        r.side === side && localX >= r.x - 8 && localX <= r.x + r.w + 8 && py >= r.y - 6 && py <= r.y + r.h + 6
+      );
+      if (!hit) return;
+      const mapEl = {
+        category: teCategory,
+        title: teTitle,
+        subtitle: teSubtitle,
+        body: teBody,
+        bullets: teBullets,
+        quote: teQuote,
+        source: teSource
+      }[hit.field];
+      flashAndFocusField(mapEl);
+    });
+
+    // Drag & Resize image overlay on live spread (Pointer Events + Pointer Capture)
+    teImgOverlay?.addEventListener("pointerdown", (e) => {
+      if (e.target === teImgResizeHandle) return;
+      const st = getSelectedStage();
+      const rect = tePreviewStage?.getBoundingClientRect();
+      if (!st || !rect || !lastPreviewMeta.imageRect) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const cfg = ensureStagePaperLayout(st);
+      promoteImageModeToWrap(cfg);
+      const r = lastPreviewMeta.imageRect;
+      imgDragState = {
+        type: "move",
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        stageW: rect.width,
+        stageH: rect.height,
+        origCenterSpreadX: (r.side === 1 ? 780 : 0) + r.x + r.w / 2,
+        origCenterY: r.y + r.h / 2,
+        moved: false
+      };
+      teImgOverlay.setPointerCapture(e.pointerId);
+    });
+
+    teImgResizeHandle?.addEventListener("pointerdown", (e) => {
+      const st = getSelectedStage();
+      const rect = tePreviewStage?.getBoundingClientRect();
+      if (!st || !rect || !lastPreviewMeta.imageRect) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const cfg = ensureStagePaperLayout(st);
+      promoteImageModeToWrap(cfg);
+      imgDragState = {
+        type: "resize",
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        stageW: rect.width,
+        origW: lastPreviewMeta.imageRect.w,
+        moved: false
+      };
+      teImgResizeHandle.setPointerCapture(e.pointerId);
+    });
+
+    const handleOverlayPointerMove = (e) => {
+      if (!imgDragState || e.pointerId !== imgDragState.pointerId) return;
+      const st = getSelectedStage();
+      if (!st) return;
+      const cfg = ensureStagePaperLayout(st);
+      if (imgDragState.type === "move") {
+        const dx = ((e.clientX - imgDragState.startX) / imgDragState.stageW) * 1560;
+        const dy = ((e.clientY - imgDragState.startY) / imgDragState.stageH) * 972;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) imgDragState.moved = true;
+        const spreadX = Math.max(55, Math.min(1505, imgDragState.origCenterSpreadX + dx));
+        const spreadY = Math.max(120, Math.min(880, imgDragState.origCenterY + dy));
+        const side = spreadX >= 780 ? 1 : 0;
+        const localX = side === 1 ? spreadX - 780 : spreadX;
+        cfg.image.side = side;
+        cfg.image.x = Number(Math.max(0.08, Math.min(0.92, (localX - 55) / 670)).toFixed(3));
+        cfg.image.y = Number(Math.max(0.16, Math.min(0.86, (spreadY - 112) / (890 - 112))).toFixed(3));
+      } else {
+        const dx = ((e.clientX - imgDragState.startX) / imgDragState.stageW) * 1560;
+        if (Math.abs(dx) > 2) imgDragState.moved = true;
+        const nextW = Math.max(120, Math.min(670 * 0.88, imgDragState.origW + dx));
+        cfg.image.width = Number(Math.max(0.18, Math.min(0.88, nextW / 670)).toFixed(3));
+      }
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
+    };
+    const handleOverlayPointerUp = (e) => {
+      if (!imgDragState || e.pointerId !== imgDragState.pointerId) return;
+      if (imgDragState.moved) justDraggedOverlay = true;
+      imgDragState = null;
+    };
+    teImgOverlay?.addEventListener("pointermove", handleOverlayPointerMove);
+    teImgOverlay?.addEventListener("pointerup", handleOverlayPointerUp);
+    teImgOverlay?.addEventListener("pointercancel", handleOverlayPointerUp);
+    teImgResizeHandle?.addEventListener("pointermove", handleOverlayPointerMove);
+    teImgResizeHandle?.addEventListener("pointerup", handleOverlayPointerUp);
+    teImgResizeHandle?.addEventListener("pointercancel", handleOverlayPointerUp);
     teBookTitle?.addEventListener("input", () => { captureCurrentFormIntoDraft(); updateUnsavedIndicator(); });
     teBookSubtitle?.addEventListener("input", () => { captureCurrentFormIntoDraft(); updateUnsavedIndicator(); });
     teExportJsonBtn?.addEventListener("click", exportBookJsonBackup);
@@ -1801,6 +2313,7 @@
         updateStageImagePreview();
         renderEditorStageList();
         updateUnsavedIndicator();
+        scheduleLivePreview();
         const kb = Math.round((dataUrl.length * 0.75) / 1024);
         showTeStatus(`เตรียมรูปภาพหน้านี้แล้ว (~${kb} KB) กด "บันทึกขึ้นระบบ" เพื่อเผยแพร่ให้นักเรียน`, true);
       } catch (err) {
@@ -1815,6 +2328,7 @@
       updateStageImagePreview();
       renderEditorStageList();
       updateUnsavedIndicator();
+      scheduleLivePreview();
       showTeStatus("นำรูปใหม่ออกแล้ว กด \"บันทึกขึ้นระบบ\" เพื่อกลับไปใช้ภาพเดิม", true);
     });
     teEditorForm?.querySelectorAll('input[name="te-correct-index"]').forEach((radio) => {

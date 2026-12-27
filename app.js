@@ -37,6 +37,36 @@
     const found = window.DEFAULT_BOOK_DATA.stages.find((s) => s.minigame);
     return found?.minigame ? clone(found.minigame) : null;
   };
+  const normalizePaperLayout = (raw) => window.BOOK_ARTWORK?.normalizePaperLayout
+    ? window.BOOK_ARTWORK.normalizePaperLayout(raw)
+    : undefined;
+  function renderFormattedText(el, text) {
+    if (!el) return;
+    el.replaceChildren();
+    const runs = window.BOOK_ARTWORK?.parseInlineRuns
+      ? window.BOOK_ARTWORK.parseInlineRuns(text)
+      : [{ text: String(text || ""), bold: false, italic: false }];
+    runs.forEach((r) => {
+      if (!r.text) return;
+      if (r.bold && r.italic) {
+        const s = document.createElement("strong");
+        const em = document.createElement("em");
+        em.textContent = r.text;
+        s.appendChild(em);
+        el.appendChild(s);
+      } else if (r.bold) {
+        const s = document.createElement("strong");
+        s.textContent = r.text;
+        el.appendChild(s);
+      } else if (r.italic) {
+        const em = document.createElement("em");
+        em.textContent = r.text;
+        el.appendChild(em);
+      } else {
+        el.appendChild(document.createTextNode(r.text));
+      }
+    });
+  }
   let stagePaperImages = Object.create(null);
   let currentOverrides = Object.create(null);
 
@@ -96,6 +126,7 @@
         quiz,
         minigame: resolvedMinigame,
         paperImage: typeof stage.paperImage === "string" ? stage.paperImage : "",
+        paperLayout: normalizePaperLayout(stage.paperLayout),
         popupSceneConfig: {
           ...sceneConfig,
           sceneKey: resolvedSceneKey,
@@ -222,6 +253,7 @@
           quiz: minigame ? null : quiz,
           minigame,
           paperImage: typeof stagePaperImages[id] === "string" ? stagePaperImages[id] : "",
+          paperLayout: normalizePaperLayout(raw?.paperLayout),
           popupSceneConfig: {
             sceneKey: (typeof rawScene.sceneKey === "string" && rawScene.sceneKey.trim())
               ? rawScene.sceneKey.trim()
@@ -2210,20 +2242,22 @@
     popupDockEls.title.textContent = st.title || "";
     popupDockEls.subtitle.textContent = st.subtitle || "";
     popupDockEls.subtitle.hidden = !st.subtitle;
-    popupDockEls.quote.textContent = quote || "";
     popupDockEls.quote.hidden = !quote;
+    if (quote) renderFormattedText(popupDockEls.quote, quote);
+    else popupDockEls.quote.textContent = "";
 
     popupDockEls.body.replaceChildren();
     body.forEach((para) => {
+      if (String(para || "").trim() === "---") return;
       const p = document.createElement("p");
-      p.textContent = para;
+      renderFormattedText(p, para);
       popupDockEls.body.appendChild(p);
     });
     if (bullets.length) {
       const ul = document.createElement("ul");
       bullets.forEach((txt) => {
         const li = document.createElement("li");
-        li.textContent = txt;
+        renderFormattedText(li, txt);
         ul.appendChild(li);
       });
       popupDockEls.body.appendChild(ul);
@@ -2366,13 +2400,15 @@
     els.storyTitle.textContent = st.title || "";
     els.storySubtitle.textContent = st.subtitle || "";
     els.storySubtitle.hidden = !st.subtitle;
-    els.storyQuote.textContent = quote;
     els.storyQuote.hidden = !quote;
+    if (quote) renderFormattedText(els.storyQuote, quote);
+    else els.storyQuote.textContent = "";
 
     els.storyBody.replaceChildren();
     body.forEach((para, index) => {
+      if (String(para || "").trim() === "---") return;
       const p = document.createElement("p");
-      p.textContent = para;
+      renderFormattedText(p, para);
       p.dataset.leafBlock = `body-${index}`;
       els.storyBody.appendChild(p);
     });
@@ -2380,7 +2416,7 @@
       const ul = document.createElement("ul");
       bullets.forEach((txt, index) => {
         const li = document.createElement("li");
-        li.textContent = txt;
+        renderFormattedText(li, txt);
         li.dataset.leafBlock = `bullet-${index}`;
         ul.appendChild(li);
       });

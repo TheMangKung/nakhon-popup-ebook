@@ -150,65 +150,418 @@
     ctx.clip();
   }
 
-  BASE.createPrintedSpread = function (stage, total, onImageReady) {
-    const width = 780, height = 972, scale = 1.5;
+  function parseInlineRuns(text) {
+    const src = String(text || "");
+    if (!src) return [];
+    const runs = [];
+    const re = /(\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*)/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      if (m.index > last) runs.push({ text: src.slice(last, m.index), bold: false, italic: false });
+      if (m[2] !== undefined) runs.push({ text: m[2], bold: true, italic: false });
+      else if (m[3] !== undefined) runs.push({ text: m[3], bold: false, italic: true });
+      last = m.index + m[0].length;
+    }
+    if (last < src.length) runs.push({ text: src.slice(last), bold: false, italic: false });
+    return runs;
+  }
+
+  function normalizeHexColor(val, fallback) {
+    return typeof val === "string" && /^#[0-9a-f]{6}$/i.test(val.trim())
+      ? val.trim().toLowerCase()
+      : fallback;
+  }
+
+  function clampNum(v, min, max, fallback) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  }
+
+  function normalizePaperLayout(raw) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    const img = r.image && typeof r.image === "object" ? r.image : {};
+    const fontScale = ["auto", "sm", "md", "lg", "xl"].includes(r.fontScale) ? r.fontScale : "auto";
+    const textAlign = ["left", "center", "right"].includes(r.textAlign) ? r.textAlign : "left";
+    const quoteSide = ["auto", "left", "right-top"].includes(r.quoteSide) ? r.quoteSide : "auto";
+    const mode = ["auto", "wrap", "float", "hidden"].includes(img.mode) ? img.mode : "auto";
+    return {
+      fontScale,
+      textAlign,
+      quoteSide,
+      titleColor: normalizeHexColor(r.titleColor, "#31233c"),
+      bodyColor: normalizeHexColor(r.bodyColor, "#31233c"),
+      accentColor: normalizeHexColor(r.accentColor, "#705280"),
+      image: {
+        mode,
+        side: img.side === 0 ? 0 : 1,
+        x: Number(clampNum(img.x, 0.08, 0.92, 0.5).toFixed(3)),
+        y: Number(clampNum(img.y, 0.16, 0.86, 0.58).toFixed(3)),
+        width: Number(clampNum(img.width, 0.18, 0.88, 0.56).toFixed(3))
+      }
+    };
+  }
+
+  BASE.parseInlineRuns = parseInlineRuns;
+  BASE.normalizePaperLayout = normalizePaperLayout;
+
+  function makeFontString(size, family, bold, italic) {
+    const style = italic ? "italic " : "";
+    const weight = bold ? "700 " : "400 ";
+    return `${style}${weight}${size}px ${family}`;
+  }
+
+  function segmentThaiWords(text) {
+    if (!text) return [];
+    return (typeof Intl !== "undefined" && Intl.Segmenter)
+      ? Array.from(new Intl.Segmenter("th", { granularity: "word" }).segment(text), (s) => s.segment)
+      : Array.from(text);
+  }
+
+  function tokenizeStyledWords(text, baseBold, baseItalic) {
+    const runs = parseInlineRuns(text);
+    const tokens = [];
+    for (const run of runs) {
+      const words = segmentThaiWords(run.text);
+      for (const w of words) {
+        if (w === "\n") {
+          tokens.push({ newline: true, text: "", bold: baseBold || run.bold, italic: baseItalic || run.italic });
+        } else {
+          tokens.push({ newline: false, text: w, bold: baseBold || run.bold, italic: baseItalic || run.italic });
+        }
+      }
+    }
+    return tokens;
+  }
+
+  function takeOneWrappedLine(ctx, tokens, startIdx, maxWidth, size, family) {
+    const segs = [];
+    let lineW = 0;
+    let i = startIdx;
+    const appendSeg = (text, bold, italic, w) => {
+      const last = segs[segs.length - 1];
+      if (last && last.bold === bold && last.italic === italic) {
+        last.text += text;
+      } else {
+        segs.push({ text, bold, italic });
+      }
+      lineW += w;
+    };
+    while (i < tokens.length) {
+      const tk = tokens[i];
+      if (tk.newline) {
+        i++;
+        break;
+      }
+      const isLeadSpace = segs.length === 0 && /^\s+$/.test(tk.text);
+      if (isLeadSpace) {
+        i++;
+        continue;
+      }
+      ctx.font = makeFontString(size, family, tk.bold, tk.italic);
+      const w = ctx.measureText(tk.text).width;
+      if (segs.length > 0 && lineW + w > maxWidth) {
+        break;
+      }
+      appendSeg(tk.text, tk.bold, tk.italic, w);
+      i++;
+    }
+    // Trim trailing spaces on the last segment
+    if (segs.length) {
+      const tail = segs[segs.length - 1];
+      const trimmed = tail.text.trimEnd();
+      if (trimmed !== tail.text) {
+        ctx.font = makeFontString(size, family, tail.bold, tail.italic);
+        lineW -= ctx.measureText(tail.text).width - ctx.measureText(trimmed).width;
+        tail.text = trimmed;
+      }
+    }
+    return { segs, width: lineW, nextIdx: i };
+  }
+
+  BASE.renderPrintedSpreadCanvases = function (stage, total, onImageReady, options = {}) {
+    const width = 780, height = 972;
+    const scale = Number.isFinite(options.scale) && options.scale > 0 ? options.scale : 1.5;
     const margin = 55, lineWidth = width - margin * 2;
+    const pageTop = 137;
     const pageEnd = 885;
-    const canvases = [0, 1].map(() => makeCanvas(width * scale, height * scale));
+    const canvases = [0, 1].map(() => makeCanvas(Math.round(width * scale), Math.round(height * scale)));
     const contexts = canvases.map((canvas) => canvas.getContext("2d"));
     const measure = contexts[0];
-    const sans = '"TH SarabunPSK", "TH Sarabun New", "Sarabun", sans-serif';
-    const serif = '"TH SarabunPSK", "TH Sarabun New", "Sarabun", sans-serif';
-    const ink = "#31233c";
-    const accent = "#705280";
+    const family = '"TH SarabunPSK", "TH Sarabun New", "Sarabun", sans-serif';
+    const layoutCfg = normalizePaperLayout(stage.paperLayout);
+    const titleInk = layoutCfg.titleColor;
+    const bodyInk = layoutCfg.bodyColor;
+    const accent = layoutCfg.accentColor;
+
+    // Resolve image upfront so Word-style text wrap knows exact dimensions
+    const customUrl = typeof stage.paperImage === "string" && stage.paperImage.startsWith("data:image/")
+      ? stage.paperImage
+      : "";
+    let resolvedImg = null;
+    let isCustomImg = false;
+    let imgPending = false;
+    if (layoutCfg.image.mode !== "hidden") {
+      if (customUrl) {
+        const entry = loadPaperImageEntry(customUrl, onImageReady);
+        if (entry.ready && entry.img.naturalWidth > 0 && entry.img.naturalHeight > 0) {
+          resolvedImg = entry.img;
+          isCustomImg = true;
+        } else if (!entry.error) {
+          imgPending = true;
+        } else {
+          const tex = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig?.sceneKey] || "open_book", onImageReady);
+          if (tex?.image && (tex.image.naturalWidth || tex.image.width) > 0) resolvedImg = tex.image;
+        }
+      } else {
+        const tex = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig?.sceneKey] || "open_book", onImageReady);
+        if (tex?.image && (tex.image.naturalWidth || tex.image.width) > 0) resolvedImg = tex.image;
+      }
+    }
+
+    const imgW0 = resolvedImg ? (resolvedImg.naturalWidth || resolvedImg.width || 0) : 0;
+    const imgH0 = resolvedImg ? (resolvedImg.naturalHeight || resolvedImg.height || 0) : 0;
+    let customImgRect = null;
+    if (resolvedImg && imgW0 > 0 && imgH0 > 0 && (layoutCfg.image.mode === "wrap" || layoutCfg.image.mode === "float")) {
+      const targetW = Math.round(lineWidth * layoutCfg.image.width);
+      const maxH = 560;
+      const ratio = Math.min(targetW / imgW0, maxH / imgH0);
+      const drawW = Math.max(90, Math.round(imgW0 * ratio));
+      const drawH = Math.max(60, Math.round(imgH0 * ratio));
+      const minCenterX = margin + drawW / 2;
+      const maxCenterX = width - margin - drawW / 2;
+      const minCenterY = 112 + drawH / 2;
+      const maxCenterY = 890 - drawH / 2;
+      const rawCx = margin + layoutCfg.image.x * lineWidth;
+      const rawCy = 112 + layoutCfg.image.y * (890 - 112);
+      const cx = Math.max(minCenterX, Math.min(maxCenterX, rawCx));
+      const cy = Math.max(minCenterY, Math.min(maxCenterY, rawCy));
+      customImgRect = {
+        side: layoutCfg.image.side === 0 ? 0 : 1,
+        x: Math.round(cx - drawW / 2),
+        y: Math.round(cy - drawH / 2),
+        w: drawW,
+        h: drawH,
+        isCustom: isCustomImg
+      };
+    }
+
+    const rawBody = Array.isArray(stage.content?.body) ? stage.content.body : [];
+    const rawBullets = Array.isArray(stage.content?.bullets) ? stage.content.bullets : [];
     const bodyBlocks = [
-      ...stage.content.body.map((text, index) => ({ text, key: `body-${index}` })),
-      ...stage.content.bullets.map((text, index) => ({ text, key: `bullet-${index}`, bullet: true })),
-      ...(stage.content.source ? [{ text: `ที่มา: ${stage.content.source}`, key: "source", source: true }] : [])
+      ...rawBody.map((text, index) => ({
+        text,
+        key: `body-${index}`,
+        field: "body",
+        isBreak: String(text || "").trim() === "---"
+      })),
+      ...rawBullets.map((text, index) => ({ text, key: `bullet-${index}`, field: "bullets", bullet: true })),
+      ...(stage.content?.source ? [{ text: `ที่มา: ${stage.content.source}`, key: "source", field: "source", source: true }] : [])
     ];
+
+    function getLineCorridor(side, yTop, leading, indent) {
+      if (layoutCfg.image.mode !== "wrap" || !customImgRect || customImgRect.side !== side) {
+        return { x: margin + indent, w: lineWidth - indent, skipTo: null };
+      }
+      const lineBottom = yTop + leading;
+      const overlaps = lineBottom > customImgRect.y - 10 && yTop < customImgRect.y + customImgRect.h + 14;
+      if (!overlaps) {
+        return { x: margin + indent, w: lineWidth - indent, skipTo: null };
+      }
+      const leftSpace = customImgRect.x - margin - 18;
+      const rightStart = customImgRect.x + customImgRect.w + 18;
+      const rightSpace = (width - margin) - rightStart;
+      if (leftSpace >= 210 && leftSpace >= rightSpace) {
+        return { x: margin + indent, w: leftSpace - indent, skipTo: null };
+      }
+      if (rightSpace >= 210) {
+        return { x: rightStart + indent, w: rightSpace - indent, skipTo: null };
+      }
+      return { x: margin + indent, w: lineWidth - indent, skipTo: customImgRect.y + customImgRect.h + 18 };
+    }
 
     function layout(bodySize, titleSize) {
       const pages = [[], []];
       const sides = {};
-      const used = [137, 137];
+      const used = [pageTop, pageTop];
+      const regions = [];
       let side = 0;
       let overflow = false;
-      const write = (text, style, space = 0, bullet = false, key = "") => {
-        measure.font = style.font;
+
+      const recordRegion = (s, field, x, y, w, h) => {
+        if (!field) return;
+        const found = regions.find((r) => r.side === s && r.field === field);
+        if (found) {
+          const x2 = Math.max(found.x + found.w, x + w);
+          const y2 = Math.max(found.y + found.h, y + h);
+          found.x = Math.min(found.x, x);
+          found.y = Math.min(found.y, y);
+          found.w = x2 - found.x;
+          found.h = y2 - found.y;
+        } else {
+          regions.push({ side: s, field, x, y, w, h });
+        }
+      };
+
+      const writeStyled = (text, opts) => {
+        const {
+          size, leading, color, space = 0, bullet = false, key = "", field = "",
+          baseBold = false, baseItalic = false, align = layoutCfg.textAlign,
+          forceSide = null
+        } = opts;
+        if (!String(text || "").trim()) return;
+        if (forceSide === 0 || forceSide === 1) side = forceSide;
         const indent = bullet ? 25 : 0;
-        const lines = wrapThai(measure, text, lineWidth - indent);
-        const blockHeight = lines.length * style.leading;
-        if (side === 0 && used[0] + blockHeight > pageEnd && blockHeight <= pageEnd - 137) side = 1;
-        for (const [index, line] of lines.entries()) {
-          if (used[side] + style.leading > pageEnd) {
-            if (side === 1) { overflow = true; return; }
+        const tokens = tokenizeStyledWords(text, baseBold, baseItalic);
+        let idx = 0;
+        let lineNum = 0;
+        let guard = 0;
+        while (idx < tokens.length && guard < 400) {
+          guard++;
+          if (used[side] + leading > pageEnd) {
+            if (side === 1 || forceSide !== null) {
+              overflow = true;
+              return;
+            }
             side = 1;
           }
+          const corr = getLineCorridor(side, used[side], leading, indent);
+          if (corr.skipTo !== null) {
+            used[side] = Math.max(used[side] + 4, corr.skipTo);
+            continue;
+          }
+          const line = takeOneWrappedLine(measure, tokens, idx, Math.max(60, corr.w), size, family);
+          if (line.nextIdx === idx) {
+            idx++;
+            continue;
+          }
+          idx = line.nextIdx;
+          if (!line.segs.length) continue;
           if (key && !sides[key]) sides[key] = side === 0 ? "left" : "right";
-          used[side] += style.leading;
-          pages[side].push({ text: line, x: margin + indent, y: used[side], bullet: bullet && index === 0, ...style });
+          let startX = corr.x;
+          if (align === "center") startX = corr.x + Math.max(0, (corr.w - line.width) / 2);
+          else if (align === "right") startX = corr.x + Math.max(0, corr.w - line.width);
+          const baselineY = used[side] + leading;
+          pages[side].push({
+            segs: line.segs,
+            size,
+            color,
+            x: startX,
+            bulletX: corr.x - indent,
+            y: baselineY,
+            bullet: bullet && lineNum === 0
+          });
+          recordRegion(side, field, corr.x - indent, used[side], corr.w + indent, leading);
+          used[side] = baselineY;
+          lineNum++;
         }
         used[side] += space;
       };
-      write(stage.title, { font: `700 ${titleSize}px ${serif}`, leading: titleSize * 1.12, color: ink }, 8);
-      write(stage.subtitle, { font: `700 28px ${sans}`, leading: 32, color: accent }, 14);
+
+      // Reserve top of right page for Quote if quoteSide === "right-top"
+      if (stage.content?.quote && layoutCfg.quoteSide === "right-top") {
+        const savedSide = side;
+        writeStyled(stage.content.quote, {
+          size: bodySize, leading: bodySize * 1.24, color: accent, space: 14,
+          baseBold: true, key: "quote", field: "quote", forceSide: 1
+        });
+        side = savedSide;
+      }
+
+      writeStyled(stage.title, {
+        size: titleSize, leading: titleSize * 1.12, color: titleInk, space: 8,
+        baseBold: true, field: "title"
+      });
+      writeStyled(stage.subtitle, {
+        size: 28, leading: 32, color: accent, space: 14,
+        baseBold: true, field: "subtitle"
+      });
+
       for (const block of bodyBlocks) {
         if (overflow) break;
-        const size = block.source ? bodySize - 4 : bodySize;
-        write(block.text, { font: `400 ${size}px ${serif}`, leading: size * 1.24, color: block.source ? "#655d4c" : ink }, 10, block.bullet, block.key);
+        if (block.isBreak) {
+          if (side === 0) side = 1;
+          continue;
+        }
+        const size = block.source ? Math.max(16, bodySize - 4) : bodySize;
+        writeStyled(block.text, {
+          size,
+          leading: size * 1.24,
+          color: block.source ? "#655d4c" : bodyInk,
+          space: 10,
+          bullet: Boolean(block.bullet),
+          key: block.key,
+          field: block.field
+        });
       }
-      if (stage.content.quote && !overflow) {
-        if (side === 0) side = 1;
-        write(stage.content.quote, { font: `700 ${bodySize}px ${serif}`, leading: bodySize * 1.24, color: accent }, 12, false, "quote");
+
+      if (stage.content?.quote && !overflow && layoutCfg.quoteSide !== "right-top") {
+        if (layoutCfg.quoteSide === "auto" && side === 0) side = 1;
+        writeStyled(stage.content.quote, {
+          size: bodySize, leading: bodySize * 1.24, color: accent, space: 12,
+          baseBold: true, key: "quote", field: "quote"
+        });
       }
-      return { pages, used, overflow, sides };
+
+      return { pages, used, overflow, sides, regions };
     }
 
+    const fixedMap = {
+      sm: [24, 40],
+      md: [30, 48],
+      lg: [36, 56],
+      xl: [42, 62]
+    };
     let placement;
-    for (const size of [38, 35, 32, 29, 26, 23, 20]) {
-      placement = layout(size, size >= 32 ? 56 : size >= 26 ? 48 : 42);
-      if (!placement.overflow) break;
+    if (fixedMap[layoutCfg.fontScale]) {
+      const [bSize, tSize] = fixedMap[layoutCfg.fontScale];
+      placement = layout(bSize, tSize);
+    } else {
+      for (const size of [38, 35, 32, 29, 26, 23, 20]) {
+        placement = layout(size, size >= 32 ? 56 : size >= 26 ? 48 : 42);
+        if (!placement.overflow) break;
+      }
     }
+
+    // Determine final image rect (auto mode uses remaining right-page space)
+    let finalImgRect = customImgRect;
+    if (!finalImgRect && layoutCfg.image.mode === "auto" && resolvedImg && imgW0 > 0 && imgH0 > 0) {
+      if (isCustomImg && placement.used[1] < 660) {
+        const maxW = lineWidth - 16;
+        const availH = Math.min(440, 868 - placement.used[1] - 24);
+        if (availH >= 120) {
+          const ratio = Math.min(availH / imgH0, maxW / imgW0);
+          const artWidth = imgW0 * ratio;
+          const artHeight = imgH0 * ratio;
+          finalImgRect = {
+            side: 1,
+            x: Math.round((width - artWidth) / 2),
+            y: Math.round(placement.used[1] + 20 + Math.max(0, (availH - artHeight) / 2)),
+            w: Math.round(artWidth),
+            h: Math.round(artHeight),
+            isCustom: true
+          };
+        }
+      } else if (!isCustomImg && placement.used[1] < 610) {
+        const artHeight = Math.min(315, 855 - placement.used[1]);
+        const ratio = Math.min(artHeight / imgH0, 350 / imgW0);
+        const artWidth = imgW0 * ratio;
+        finalImgRect = {
+          side: 1,
+          x: Math.round((width - artWidth) / 2),
+          y: Math.round(placement.used[1] + 20),
+          w: Math.round(artWidth),
+          h: Math.round(imgH0 * ratio),
+          isCustom: false
+        };
+      }
+    }
+
+    const regionsWithCat = [
+      { side: 0, field: "category", x: margin, y: 38, w: lineWidth, h: 46 },
+      { side: 1, field: "category", x: margin, y: 38, w: lineWidth, h: 46 },
+      ...placement.regions
+    ];
 
     for (const [side, ctx] of contexts.entries()) {
       ctx.scale(scale, scale);
@@ -218,67 +571,62 @@
       paper.addColorStop(1, "#cdb9ce");
       ctx.fillStyle = paper;
       ctx.fillRect(0, 0, width, height);
+
       ctx.fillStyle = accent;
-      ctx.font = `700 28px ${sans}`;
-      ctx.fillText(stage.category, margin, 70, lineWidth);
+      ctx.font = `700 28px ${family}`;
+      ctx.textAlign = "left";
+      ctx.fillText(stage.category || "", margin, 70, lineWidth);
       ctx.fillStyle = "#c2acc8";
       ctx.fillRect(margin, 94, lineWidth, 1.5);
       ctx.fillRect(margin, 904, lineWidth, 1.5);
 
       for (const item of placement.pages[side]) {
-        ctx.font = item.font;
         ctx.fillStyle = item.color;
-        if (item.bullet) ctx.fillText("•", margin, item.y);
-        ctx.fillText(item.text, item.x, item.y, lineWidth - (item.x - margin));
+        if (item.bullet) {
+          ctx.font = makeFontString(item.size, family, false, false);
+          ctx.fillText("•", item.bulletX, item.y);
+        }
+        let cursorX = item.x;
+        for (const seg of item.segs) {
+          ctx.font = makeFontString(item.size, family, seg.bold, seg.italic);
+          ctx.fillText(seg.text, cursorX, item.y);
+          cursorX += ctx.measureText(seg.text).width;
+        }
       }
 
-      if (side === 1) {
-        const customUrl = typeof stage.paperImage === "string" && stage.paperImage.startsWith("data:image/")
-          ? stage.paperImage
-          : "";
-        if (customUrl) {
-          const entry = loadPaperImageEntry(customUrl, onImageReady);
-          if (entry.ready && entry.img.naturalWidth > 0 && entry.img.naturalHeight > 0 && placement.used[1] < 660) {
-            const maxW = lineWidth - 16;
-            const availH = Math.min(440, 868 - placement.used[1] - 24);
-            if (availH >= 120) {
-              const ratio = Math.min(availH / entry.img.naturalHeight, maxW / entry.img.naturalWidth);
-              const artWidth = entry.img.naturalWidth * ratio;
-              const artHeight = entry.img.naturalHeight * ratio;
-              const artX = (width - artWidth) / 2;
-              const artY = placement.used[1] + 20 + Math.max(0, (availH - artHeight) / 2);
-              ctx.save();
-              clipRoundedImageRect(ctx, artX, artY, artWidth, artHeight, 12);
-              ctx.drawImage(entry.img, artX, artY, artWidth, artHeight);
-              ctx.restore();
-            }
-          } else if (entry.error && placement.used[1] < 610) {
-            const image = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig.sceneKey] || "open_book").image;
-            const artHeight = Math.min(315, 855 - placement.used[1]);
-            const ratio = Math.min(artHeight / image.height, 350 / image.width);
-            const artWidth = image.width * ratio;
-            ctx.drawImage(image, (width - artWidth) / 2, placement.used[1] + 20, artWidth, image.height * ratio);
-          }
-        } else if (placement.used[1] < 610) {
-          const image = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig.sceneKey] || "open_book").image;
-          const artHeight = Math.min(315, 855 - placement.used[1]);
-          const ratio = Math.min(artHeight / image.height, 350 / image.width);
-          const artWidth = image.width * ratio;
-          ctx.drawImage(image, (width - artWidth) / 2, placement.used[1] + 20, artWidth, image.height * ratio);
+      if (finalImgRect && finalImgRect.side === side && resolvedImg && !imgPending) {
+        if (finalImgRect.isCustom) {
+          ctx.save();
+          clipRoundedImageRect(ctx, finalImgRect.x, finalImgRect.y, finalImgRect.w, finalImgRect.h, 12);
+          ctx.drawImage(resolvedImg, finalImgRect.x, finalImgRect.y, finalImgRect.w, finalImgRect.h);
+          ctx.restore();
+        } else {
+          ctx.drawImage(resolvedImg, finalImgRect.x, finalImgRect.y, finalImgRect.w, finalImgRect.h);
         }
       }
 
       ctx.fillStyle = "#675d4e";
-      ctx.font = `700 26px ${sans}`;
+      ctx.font = `700 26px ${family}`;
       ctx.textAlign = side === 0 ? "left" : "right";
       ctx.fillText(side === 0 ? `ด่าน ${stage.number} / ${total}` : String(stage.number), side === 0 ? margin : width - margin, 943);
       addPaperGrain(ctx, width, height, 0.016);
     }
 
-    return canvases.map((canvas) => {
+    return {
+      canvases,
+      overflow: placement.overflow,
+      sides: placement.sides,
+      imageRect: finalImgRect ? { ...finalImgRect, hasImage: true } : null,
+      regions: regionsWithCat
+    };
+  };
+
+  BASE.createPrintedSpread = function (stage, total, onImageReady) {
+    const res = BASE.renderPrintedSpreadCanvases(stage, total, onImageReady, { scale: 1.5 });
+    return res.canvases.map((canvas) => {
       const texture = toTexture(canvas);
-      texture.userData.overflow = placement.overflow;
-      texture.userData.readingSides = placement.sides;
+      texture.userData.overflow = res.overflow;
+      texture.userData.readingSides = res.sides;
       return texture;
     });
   };

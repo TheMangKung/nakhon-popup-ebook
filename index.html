@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=dark-default-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=cms-v3" />
+  <link rel="stylesheet" href="auth.css?v=cms-v4" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover" class="theme-dark cozy-lamp-room">
@@ -739,10 +739,16 @@
                       <span>ข้อความเด่น (Quote)</span>
                       <input id="te-quote" type="text" />
                     </label>
-                    <label class="te-field">
+                    <div class="te-field">
                       <span>เนื้อหาหลัก (แยกย่อหน้าด้วยการขึ้นบรรทัดใหม่)</span>
+                      <div class="te-mini-word-bar" role="toolbar" aria-label="เครื่องมือจัดรูปแบบข้อความ">
+                        <button id="te-fmt-bold-btn" class="te-mw-btn" type="button" title="ตัวหนา (**ข้อความ**)"><strong>B</strong></button>
+                        <button id="te-fmt-italic-btn" class="te-mw-btn" type="button" title="ตัวเอียง (*ข้อความ*)"><em>I</em></button>
+                        <button id="te-fmt-break-btn" class="te-mw-btn is-wide" type="button" title="ขึ้นหน้าขวา (---)">↵ ขึ้นหน้าขวา</button>
+                        <span class="te-mw-hint">คลุมข้อความแล้วกด B / I</span>
+                      </div>
                       <textarea id="te-body" rows="4"></textarea>
-                    </label>
+                    </div>
                     <label class="te-field">
                       <span>รายการข้อย่อย (1 บรรทัด = 1 ข้อ)</span>
                       <textarea id="te-bullets" rows="3"></textarea>
@@ -862,6 +868,101 @@
                   </div>
                 </form>
               </div>
+
+              <aside class="te-preview-pane" aria-label="พรีวิวหน้าหนังสือแบบเรียลไทม์">
+                <div class="te-preview-head">
+                  <strong>พรีวิวหน้าจริง (เรียลไทม์)</strong>
+                  <div class="te-preview-tabs" role="tablist" aria-label="เลือกมุมมองพรีวิว">
+                    <button type="button" class="te-seg-btn is-sm" data-te-preview="book" aria-pressed="true">หน้าหนังสือ (ซ้าย–ขวา)</button>
+                    <button type="button" class="te-seg-btn is-sm" data-te-preview="dock" aria-pressed="false">แถบอ่าน 3D</button>
+                  </div>
+                </div>
+
+                <div id="te-preview-book-wrap" class="te-preview-book-wrap">
+                  <div class="te-word-toolbar">
+                    <div class="te-wt-row">
+                      <select id="te-font-scale" aria-label="ขนาดตัวอักษร">
+                        <option value="auto">ขนาด: อัตโนมัติ</option>
+                        <option value="sm">ขนาด: เล็ก</option>
+                        <option value="md">ขนาด: กลาง</option>
+                        <option value="lg">ขนาด: ใหญ่</option>
+                        <option value="xl">ขนาด: ใหญ่มาก</option>
+                      </select>
+                      <div class="te-align-group" role="group" aria-label="การจัดชิดข้อความ">
+                        <button type="button" class="te-seg-btn is-sm" data-te-align="left" aria-pressed="true" title="ชิดซ้าย">ซ้าย</button>
+                        <button type="button" class="te-seg-btn is-sm" data-te-align="center" aria-pressed="false" title="กึ่งกลาง">กลาง</button>
+                        <button type="button" class="te-seg-btn is-sm" data-te-align="right" aria-pressed="false" title="ชิดขวา">ขวา</button>
+                      </div>
+                      <select id="te-quote-side" aria-label="ตำแหน่งข้อความเด่น">
+                        <option value="auto">Quote: อัตโนมัติ</option>
+                        <option value="left">Quote: หน้าซ้าย</option>
+                        <option value="right-top">Quote: บนขวา</option>
+                      </select>
+                    </div>
+                    <div class="te-wt-colors">
+                      <label class="te-swatch" title="สีหัวข้อ">
+                        <input id="te-color-title" type="color" value="#31233c" />
+                        <span>หัวข้อ</span>
+                      </label>
+                      <label class="te-swatch" title="สีเนื้อหา">
+                        <input id="te-color-body" type="color" value="#31233c" />
+                        <span>เนื้อหา</span>
+                      </label>
+                      <label class="te-swatch" title="สีเน้นและหมวด">
+                        <input id="te-color-accent" type="color" value="#705280" />
+                        <span>สีเน้น</span>
+                      </label>
+                      <button id="te-reset-layout-btn" class="pill-btn small te-reset-layout-btn" type="button">รีเซ็ตจัดหน้า</button>
+                    </div>
+                  </div>
+
+                  <div class="te-preview-stage">
+                    <canvas id="te-preview-canvas" width="1560" height="972" aria-label="พรีวิวหน้าหนังสือซ้ายและขวา"></canvas>
+                    <div id="te-img-overlay" class="te-img-overlay" hidden>
+                      <span class="te-img-drag-tag">ลากย้ายรูป</span>
+                      <button id="te-img-resize-handle" class="te-img-resize-handle" type="button" aria-label="ลากเพื่อปรับขนาดรูป" title="ลากเพื่อปรับขนาด"></button>
+                    </div>
+                    <div id="te-preview-overflow" class="te-preview-overflow" role="alert" hidden>
+                      ข้อความล้นหน้ากระดาษ ลองลดขนาดตัวอักษรหรือแบ่งเป็นหน้าใหม่
+                    </div>
+                  </div>
+                  <p class="te-preview-tip">คลิกข้อความบนหน้าเพื่อแก้ช่องนั้นทันที · ลากกรอบรูปเพื่อย้ายไปหน้าซ้ายหรือขวาได้เลย</p>
+
+                  <div class="te-img-layout-bar">
+                    <div class="te-img-mode-group" role="group" aria-label="โหมดการวางรูปภาพ">
+                      <button type="button" class="te-seg-btn is-sm" data-te-img-mode="auto" aria-pressed="true">อัตโนมัติ</button>
+                      <button type="button" class="te-seg-btn is-sm" data-te-img-mode="wrap" aria-pressed="false">ตัดคำหลบรูป</button>
+                      <button type="button" class="te-seg-btn is-sm" data-te-img-mode="float" aria-pressed="false">ลอยอิสระ</button>
+                      <button type="button" class="te-seg-btn is-sm" data-te-img-mode="hidden" aria-pressed="false">ซ่อนรูป</button>
+                    </div>
+                    <div class="te-img-width-row">
+                      <span>ขนาดรูป</span>
+                      <input id="te-img-width-range" type="range" min="18" max="88" value="56" />
+                      <strong id="te-img-width-val">56%</strong>
+                    </div>
+                    <div class="te-img-quick-btns">
+                      <button id="te-img-left-btn" class="pill-btn small" type="button">ไปหน้าซ้าย</button>
+                      <button id="te-img-right-btn" class="pill-btn small" type="button">ไปหน้าขวา</button>
+                      <button id="te-img-center-btn" class="pill-btn small" type="button">จัดกึ่งกลาง</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="te-preview-dock-wrap" class="te-preview-dock-wrap" hidden>
+                  <div class="te-preview-dock-card">
+                    <div class="te-pd-meta">
+                      <span id="te-pd-chip" class="story-chip"></span>
+                      <span id="te-pd-page" class="popup-dock-page"></span>
+                    </div>
+                    <h4 id="te-pd-title" class="te-pd-title"></h4>
+                    <p id="te-pd-subtitle" class="te-pd-subtitle"></p>
+                    <blockquote id="te-pd-quote" class="te-pd-quote"></blockquote>
+                    <div id="te-pd-body" class="te-pd-body"></div>
+                    <p id="te-pd-source" class="te-pd-source" hidden></p>
+                    <div id="te-pd-hotspots" class="te-pd-hotspots" hidden></div>
+                  </div>
+                </div>
+              </aside>
             </div>
           </div>
         </div>
@@ -875,12 +976,12 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="content-data.js?v=title-1"></script>
   <script src="artwork.js?v=cover-2"></script>
-  <script src="artwork-thai-book.js?v=stage-img-1"></script>
+  <script src="artwork-thai-book.js?v=cms-v4"></script>
   <script src="stage-map.js?v=cms-v2"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=cms-v2"></script>
-  <script src="app.js?v=cms-v2"></script>
+  <script src="auth.js?v=cms-v4"></script>
+  <script src="app.js?v=cms-v4"></script>
 </body>
 </html>
