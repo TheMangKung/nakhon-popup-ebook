@@ -2352,9 +2352,60 @@ body.theme-dark .te-pd-hotspots {
   animation: teFieldFlash 0.9s ease-out;
 }
 
+/* ================= CMS v5: True Fullscreen Teacher Editor Workspace ================= */
+#teacher-modal.is-editor-fullscreen {
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+}
+#teacher-modal.is-editor-fullscreen .teacher-card {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+#teacher-modal.is-editor-fullscreen .app-modal-head {
+  padding: 10px 20px;
+  align-items: center;
+}
+#teacher-modal.is-editor-fullscreen .app-modal-body {
+  padding: 12px 20px 18px;
+}
+#teacher-modal.is-editor-fullscreen .teacher-tabs {
+  margin-bottom: 10px;
+}
+#teacher-modal.is-editor-fullscreen .te-workbench {
+  grid-template-columns: 240px minmax(360px, 1fr) minmax(520px, 46vw);
+  gap: 18px;
+}
+#teacher-modal.is-editor-fullscreen .te-sidebar {
+  position: sticky;
+  top: 0;
+}
+#teacher-modal.is-editor-fullscreen .te-stage-list {
+  max-height: calc(100dvh - 290px);
+}
+#teacher-modal.is-editor-fullscreen .te-preview-pane {
+  padding: 14px;
+}
+
 @media (max-width: 1139px) {
-  .teacher-card.is-editor-mode .te-workbench {
-    grid-template-columns: 220px minmax(0, 1fr);
+  .teacher-card.is-editor-mode .te-workbench,
+  #teacher-modal.is-editor-fullscreen .te-workbench {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  #teacher-modal.is-editor-fullscreen .te-sidebar {
+    position: static;
+  }
+  #teacher-modal.is-editor-fullscreen .te-stage-list {
+    max-height: 260px;
   }
   .te-preview-pane {
     position: static;
@@ -2364,8 +2415,12 @@ body.theme-dark .te-pd-hotspots {
 }
 @media (max-width: 780px) {
   .teacher-card.is-editor-mode .te-workbench,
+  #teacher-modal.is-editor-fullscreen .te-workbench,
   .te-workbench {
     grid-template-columns: 1fr;
+  }
+  #teacher-modal.is-editor-fullscreen .app-modal-body {
+    padding: 10px 12px 16px;
   }
   .te-preview-pane {
     grid-column: auto;

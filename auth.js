@@ -1505,6 +1505,7 @@
   function setTeacherTab(tab) {
     activeTeacherTab = tab === "editor" ? "editor" : "scores";
     const isEditor = activeTeacherTab === "editor";
+    teacherModal?.classList.toggle("is-editor-fullscreen", isEditor);
     teacherCard?.classList.toggle("is-editor-mode", isEditor);
     teacherTabScores?.setAttribute("aria-selected", String(!isEditor));
     teacherTabEditor?.setAttribute("aria-selected", String(isEditor));
