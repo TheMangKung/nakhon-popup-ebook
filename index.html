@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=clean-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=clean-1" />
+  <link rel="stylesheet" href="auth.css?v=teacher-cms-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover">
@@ -562,13 +562,13 @@
     </div>
   </dialog>
 
-  <!-- หน้าสำหรับครู (ดูคะแนนทั้งห้อง + Export CSV/Excel) -->
+  <!-- หน้าสำหรับครู (คะแนนนักเรียน + Export CSV + แก้ไขเนื้อหาหนังสือและควิซ) -->
   <dialog id="teacher-modal" class="app-modal" aria-labelledby="teacher-title">
     <div class="app-modal-card teacher-card">
       <div class="app-modal-head">
         <div>
           <h2 id="teacher-title">หน้าสำหรับคุณครู</h2>
-          <p class="app-modal-sub">ดูรายชื่อ คะแนน ดาวสะสม และดาวน์โหลดเป็นไฟล์ Excel (CSV)</p>
+          <p class="app-modal-sub">ดูคะแนนนักเรียน ดาวน์โหลด Excel (CSV) และแก้ไขเนื้อหาหนังสือกับควิซ</p>
         </div>
         <button id="teacher-close-btn" class="close-btn" type="button" aria-label="ปิดหน้าสำหรับครู">×</button>
       </div>
@@ -583,44 +583,162 @@
         </form>
 
         <div id="teacher-dashboard" class="teacher-dashboard" hidden>
-          <div id="teacher-stats" class="teacher-stats"></div>
-          <div class="teacher-toolbar">
-            <input id="teacher-search-input" type="search" placeholder="ค้นหาชื่อ / ชั้น / โรงเรียน..." aria-label="ค้นหารายชื่อนักเรียน" />
-            <div class="teacher-toolbar-actions">
-              <button id="teacher-refresh-btn" class="pill-btn small" type="button">
-                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-                  <path d="M3 3v5h5"/>
-                </svg>
-                <span>รีเฟรช</span>
-              </button>
-              <button id="teacher-export-btn" class="accent-btn small" type="button">
-                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                <span>ดาวน์โหลด Excel (CSV)</span>
-              </button>
-              <button id="teacher-lock-btn" class="pill-btn small" type="button">ล็อกออก</button>
+          <div class="teacher-tabs" role="tablist" aria-label="ส่วนงานสำหรับคุณครู">
+            <button id="teacher-tab-scores" class="teacher-tab" type="button" role="tab" aria-selected="true" aria-controls="teacher-panel-scores">คะแนนนักเรียน</button>
+            <button id="teacher-tab-editor" class="teacher-tab" type="button" role="tab" aria-selected="false" aria-controls="teacher-panel-editor">แก้ไขเนื้อหาและควิซ</button>
+          </div>
+
+          <div id="teacher-panel-scores" class="teacher-panel" role="tabpanel" aria-labelledby="teacher-tab-scores">
+            <div id="teacher-stats" class="teacher-stats"></div>
+            <div class="teacher-toolbar">
+              <input id="teacher-search-input" type="search" placeholder="ค้นหาชื่อ / ชั้น / โรงเรียน..." aria-label="ค้นหารายชื่อนักเรียน" />
+              <div class="teacher-toolbar-actions">
+                <button id="teacher-refresh-btn" class="pill-btn small" type="button">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                  </svg>
+                  <span>รีเฟรช</span>
+                </button>
+                <button id="teacher-export-btn" class="accent-btn small" type="button">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>ดาวน์โหลด Excel (CSV)</span>
+                </button>
+                <button id="teacher-lock-btn" class="pill-btn small" type="button">ล็อกออก</button>
+              </div>
+            </div>
+            <div class="teacher-table-wrap">
+              <table class="teacher-table">
+                <thead>
+                  <tr>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>ชั้น</th>
+                    <th>เลขที่</th>
+                    <th>โรงเรียน</th>
+                    <th>ผ่านควิซ</th>
+                    <th>ดาว</th>
+                    <th>คะแนน</th>
+                    <th>คอมโบ</th>
+                  </tr>
+                </thead>
+                <tbody id="teacher-table-body"></tbody>
+              </table>
             </div>
           </div>
-          <div class="teacher-table-wrap">
-            <table class="teacher-table">
-              <thead>
-                <tr>
-                  <th>ชื่อ-นามสกุล</th>
-                  <th>ชั้น</th>
-                  <th>เลขที่</th>
-                  <th>โรงเรียน</th>
-                  <th>ผ่านควิซ</th>
-                  <th>ดาว</th>
-                  <th>คะแนน</th>
-                  <th>คอมโบ</th>
-                </tr>
-              </thead>
-              <tbody id="teacher-table-body"></tbody>
-            </table>
+
+          <div id="teacher-panel-editor" class="teacher-panel" role="tabpanel" aria-labelledby="teacher-tab-editor" hidden>
+            <div class="te-workbench">
+              <aside class="te-sidebar">
+                <div class="te-sidebar-head">
+                  <strong>รายการทั้ง 24 หน้า</strong>
+                  <span id="te-edited-count" class="te-edited-count"></span>
+                </div>
+                <div id="te-stage-list" class="te-stage-list" role="listbox" aria-label="เลือกหน้าหนังสือ"></div>
+              </aside>
+
+              <div class="te-main">
+                <div class="te-stage-head">
+                  <div class="te-stage-head-info">
+                    <strong id="te-stage-badge">หน้า 1</strong>
+                    <span id="te-stage-category"></span>
+                  </div>
+                  <button id="te-reset-page-btn" class="pill-btn small" type="button">คืนค่าหน้านี้</button>
+                </div>
+
+                <form id="te-editor-form" class="te-form" novalidate>
+                  <fieldset class="te-section">
+                    <legend>เนื้อหาหนังสือ</legend>
+                    <label class="te-field">
+                      <span>ชื่อเรื่อง</span>
+                      <input id="te-title" type="text" required />
+                    </label>
+                    <label class="te-field">
+                      <span>คำโปรยรอง</span>
+                      <input id="te-subtitle" type="text" />
+                    </label>
+                    <label class="te-field">
+                      <span>ข้อความเด่น (Quote)</span>
+                      <input id="te-quote" type="text" />
+                    </label>
+                    <label class="te-field">
+                      <span>เนื้อหาหลัก (แยกย่อหน้าด้วยการขึ้นบรรทัดใหม่)</span>
+                      <textarea id="te-body" rows="4"></textarea>
+                    </label>
+                    <label class="te-field">
+                      <span>รายการข้อย่อย (1 บรรทัด = 1 ข้อ)</span>
+                      <textarea id="te-bullets" rows="3"></textarea>
+                    </label>
+                    <label class="te-field">
+                      <span>แหล่งอ้างอิง</span>
+                      <input id="te-source" type="text" />
+                    </label>
+                  </fieldset>
+
+                  <fieldset class="te-section">
+                    <legend>ควิซประจำหน้า</legend>
+                    <p id="te-minigame-note" class="te-minigame-note" hidden>หน้านี้ใช้มินิเกมกวนข้าวยาคูแทนควิซ 4 ตัวเลือก สามารถแก้ไขเนื้อหาด้านบนได้ตามปกติ</p>
+                    <div id="te-quiz-toggle-wrap">
+                      <label class="te-switch">
+                        <input id="te-quiz-enabled" type="checkbox" />
+                        <span>เปิดใช้งานควิซในหน้านี้</span>
+                      </label>
+                    </div>
+                    <div id="te-quiz-fields" class="te-quiz-fields" hidden>
+                      <label class="te-field">
+                        <span>คำถาม (โจทย์)</span>
+                        <textarea id="te-quiz-prompt" rows="2"></textarea>
+                      </label>
+                      <div class="te-options-grid">
+                        <div class="te-opt-card" data-opt-idx="0">
+                          <label class="te-opt-radio">
+                            <input type="radio" name="te-correct-index" value="0" />
+                            <span>ข้อ ก — คำตอบที่ถูก</span>
+                          </label>
+                          <input id="te-quiz-opt-0" type="text" placeholder="ตัวเลือก ก" />
+                        </div>
+                        <div class="te-opt-card" data-opt-idx="1">
+                          <label class="te-opt-radio">
+                            <input type="radio" name="te-correct-index" value="1" />
+                            <span>ข้อ ข — คำตอบที่ถูก</span>
+                          </label>
+                          <input id="te-quiz-opt-1" type="text" placeholder="ตัวเลือก ข" />
+                        </div>
+                        <div class="te-opt-card" data-opt-idx="2">
+                          <label class="te-opt-radio">
+                            <input type="radio" name="te-correct-index" value="2" />
+                            <span>ข้อ ค — คำตอบที่ถูก</span>
+                          </label>
+                          <input id="te-quiz-opt-2" type="text" placeholder="ตัวเลือก ค" />
+                        </div>
+                        <div class="te-opt-card" data-opt-idx="3">
+                          <label class="te-opt-radio">
+                            <input type="radio" name="te-correct-index" value="3" />
+                            <span>ข้อ ง — คำตอบที่ถูก</span>
+                          </label>
+                          <input id="te-quiz-opt-3" type="text" placeholder="ตัวเลือก ง" />
+                        </div>
+                      </div>
+                      <label class="te-field">
+                        <span>คำอธิบายเฉลยเมื่อตอบถูก</span>
+                        <input id="te-quiz-explain" type="text" placeholder="เช่น วัดพระมหาธาตุเป็นศูนย์กลางศรัทธาของชาวเมืองคอน" />
+                      </label>
+                    </div>
+                  </fieldset>
+
+                  <div class="te-footer">
+                    <div id="te-status" class="te-status" role="status" hidden></div>
+                    <div class="te-footer-actions">
+                      <button id="te-reset-all-btn" class="pill-btn danger small" type="button">คืนค่าเดิมทั้งเล่ม</button>
+                      <button id="te-save-btn" class="accent-btn small" type="submit">บันทึกขึ้นระบบ</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -638,7 +756,7 @@
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=clean-1"></script>
-  <script src="app.js?v=clean-1"></script>
+  <script src="auth.js?v=teacher-cms-1"></script>
+  <script src="app.js?v=teacher-cms-1"></script>
 </body>
 </html>
