@@ -918,18 +918,42 @@
   const ILLUSTRATED_BACKDROPS = {
     title: "assets/popup/bg-title.webp?v=p1-nb-1"
   };
+  // Related pages share a scene key but use different illustrated backdrops.
+  const POPUP_BACKDROPS_BY_PAGE = new Map([
+    ["p-2", "assets/popup/bg-p2.webp"],
+    ["p-3", "assets/popup/bg-p3.webp"],
+    ["p-3b", "assets/popup/bg-p3b.webp"],
+    ["p-4", "assets/popup/bg-p4.webp"],
+    ["p-4b", "assets/popup/bg-p4b.webp"]
+  ]);
   const ILLUSTRATED_CUTOUTS = {
     chedi: { url: "assets/popup/cutout-chedi.png?v=p1-nb-1", w: 640, h: 780 },
     viharn: { url: "assets/popup/cutout-viharn.png?v=p1-nb-1", w: 640, h: 640 },
     nora_troupe: { url: "assets/popup/cutout-nora-troupe.png?v=p1-nb-1", w: 760, h: 560 },
-    lotus: { url: "assets/popup/cutout-lotus.png?v=p1-nb-1", w: 460, h: 400 }
+    lotus: { url: "assets/popup/cutout-lotus.png?v=p1-nb-1", w: 460, h: 400 },
+    "p2-viharn": { url: "assets/popup/cutout-p2-viharn.webp", w: 468, h: 391 },
+    "p2-chedi": { url: "assets/popup/cutout-p2-chedi.webp", w: 341, h: 720 },
+    "p2-town": { url: "assets/popup/cutout-p2-town.webp", w: 518, h: 352 },
+    "p3-stall": { url: "assets/popup/cutout-p3-stall.webp", w: 603, h: 686 },
+    "p3-women": { url: "assets/popup/cutout-p3-women.webp", w: 446, h: 688 },
+    "p3-porter": { url: "assets/popup/cutout-p3-porter.webp", w: 627, h: 661 },
+    "p3b-gate": { url: "assets/popup/cutout-p3b-gate.webp", w: 720, h: 370 },
+    "p3b-elephant": { url: "assets/popup/cutout-p3b-elephant.webp", w: 542, h: 634 },
+    "p3b-boat": { url: "assets/popup/cutout-p3b-boat.webp", w: 720, h: 315 },
+    "p4-temple": { url: "assets/popup/cutout-p4-temple.webp", w: 720, h: 621 },
+    "p4-gable": { url: "assets/popup/cutout-p4-gable.webp", w: 633, h: 651 },
+    "p4-boat": { url: "assets/popup/cutout-p4-boat.webp", w: 647, h: 271 },
+    "p4b-tree": { url: "assets/popup/cutout-p4b-tree.webp", w: 620, h: 666 },
+    "p4b-chedi": { url: "assets/popup/cutout-p4b-chedi.webp", w: 404, h: 699 },
+    "p4b-viharn": { url: "assets/popup/cutout-p4b-viharn.webp", w: 578, h: 570 }
   };
 
-  BASE.hasIllustratedBackdrop = (sceneKey) => Boolean(ILLUSTRATED_BACKDROPS[sceneKey]);
+  BASE.hasIllustratedBackdrop = (sceneKey, stage) =>
+    POPUP_BACKDROPS_BY_PAGE.has(stage?.id) || Boolean(ILLUSTRATED_BACKDROPS[sceneKey]);
 
   const origBackdrop = BASE.createBackdropTexture;
-  BASE.createBackdropTexture = function (sceneKey, stage) {
-    const illUrl = ILLUSTRATED_BACKDROPS[sceneKey];
+  BASE.createBackdropTexture = function (sceneKey, stage, { popup = false } = {}) {
+    const illUrl = (popup && POPUP_BACKDROPS_BY_PAGE.get(stage?.id)) || ILLUSTRATED_BACKDROPS[sceneKey];
     if (illUrl) {
       const w = 1280, h = 620;
       const c = makeCanvas(w, h);

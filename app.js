@@ -1631,8 +1631,41 @@
   let animatedItems = [];
   let backdropMaterial = null;
 
-  function buildPaperCutout({ kind, width, height, x, z, rotY = 0, label = "", note = "", depth = 0.06, floatAmp = 0 }) {
+  const ILLUSTRATED_POPUP_PIECES = new Map([
+    ["p-2", [
+      { kind: "p2-chedi", width: 2.24, height: 2.95, x: 0.08, z: -0.88, rotY: -0.08, label: "เจดีย์พระบรมธาตุ" },
+      { kind: "p2-viharn", width: 2.42, height: 2.18, x: -1.56, z: -0.18, rotY: 0.12, label: "วิหารหลังคาสีส้ม" },
+      { kind: "p2-town", width: 2.32, height: 1.55, x: 1.35, z: 0.72, rotY: -0.1, label: "บ้านเรือนเมืองนคร" }
+    ]],
+    ["p-3", [
+      { kind: "p3-stall", width: 2.30, height: 2.36, x: -1.65, z: -0.65, rotY: 0.13, label: "ร้านค้าในตลาดเก่า" },
+      { kind: "p3-porter", width: 2.30, height: 2.40, x: 1.56, z: -0.42, rotY: -0.12, label: "คนหาบตะกร้า" },
+      { kind: "p3-women", width: 2.35, height: 2.15, x: -0.05, z: 0.58, label: "ผู้คนในตลาดเมืองนคร" }
+    ]],
+    ["p-3b", [
+      { kind: "p3b-gate", width: 2.50, height: 2.30, x: -1.55, z: -0.80, rotY: 0.1, label: "ประตูเมืองเก่า" },
+      { kind: "p3b-elephant", width: 2.45, height: 2.42, x: 0.62, z: -0.20, rotY: -0.1, label: "ช้างและคนขี่" },
+      { kind: "p3b-boat", width: 2.30, height: 1.34, x: 1.28, z: 0.86, rotY: -0.14, label: "เรือไม้ของเมืองท่า" }
+    ]],
+    ["p-4", [
+      { kind: "p4-temple", width: 2.75, height: 2.52, x: -1.56, z: -0.80, rotY: 0.12, label: "วิหารริมแม่น้ำ" },
+      { kind: "p4-gable", width: 2.18, height: 2.34, x: 1.28, z: -0.10, rotY: -0.12, label: "หน้าบันไม้แกะสลัก" },
+      { kind: "p4-boat", width: 2.58, height: 1.45, x: 0.00, z: 0.75, rotY: -0.1, label: "เรือไม้ในแม่น้ำ" }
+    ]],
+    ["p-4b", [
+      { kind: "p4b-chedi", width: 2.28, height: 2.96, x: 0.58, z: -0.84, rotY: -0.06, label: "องค์พระบรมธาตุ" },
+      { kind: "p4b-tree", width: 2.25, height: 2.35, x: -1.64, z: -0.30, rotY: 0.14, label: "ต้นไม้ในลานวัด" },
+      { kind: "p4b-viharn", width: 2.24, height: 1.82, x: 1.30, z: 0.66, rotY: -0.12, label: "วิหารข้างพระบรมธาตุ" }
+    ]]
+  ]);
+
+  function buildPaperCutout({ kind, width, height, x, z, rotY = 0, label = "", note = "", depth = 0.06, floatAmp = 0, fitTexture = false }) {
     const tex = window.BOOK_ARTWORK.getCutoutTexture(kind);
+    if (fitTexture) {
+      const scale = Math.min(width / tex.image.width, height / tex.image.height);
+      width = tex.image.width * scale;
+      height = tex.image.height * scale;
+    }
     const group = new THREE.Group();
     const baseSurfaceY = getPageArchY(x);
     group.position.set(x, baseSurfaceY, z);
@@ -1890,7 +1923,7 @@
 
     const leftFloorTex = window.BOOK_ARTWORK.createSpreadFloorTexture("left", stage);
     const rightFloorTex = window.BOOK_ARTWORK.createSpreadFloorTexture("right", stage);
-    const backdropTex = window.BOOK_ARTWORK.createBackdropTexture(stage.sceneKey, stage);
+    const backdropTex = window.BOOK_ARTWORK.createBackdropTexture(stage.sceneKey, stage, { popup: true });
     const paperMat = new THREE.MeshStandardMaterial({ color: "#f6efe0", roughness: 0.9 });
     const trimMat = new THREE.MeshStandardMaterial({ color: "#cfa468", roughness: 0.68, metalness: 0.04 });
     const bgMat = new THREE.MeshStandardMaterial({ map: backdropTex, roughness: 0.82, side: THREE.FrontSide });
@@ -1965,7 +1998,7 @@
 
     // Thematic soft floating paper clouds ONLY on outdoor/sky stages without illustrated painted clouds
     const key = stage.sceneKey || "chedi";
-    if (SKY_SCENES.has(key) && !window.BOOK_ARTWORK.hasIllustratedBackdrop?.(key)) {
+    if (SKY_SCENES.has(key) && !window.BOOK_ARTWORK.hasIllustratedBackdrop?.(key, stage)) {
       const cloudMat = new THREE.MeshStandardMaterial({ color: "#faf6ee", roughness: 0.92 });
       [
         { side: "left", x: -1.85, y: 2.38, z: -1.32, sc: 0.92, phase: 0.0 },
@@ -2012,7 +2045,12 @@
     const prevInteractiveLen = interactiveCutouts.length;
     const prevAnimLen = animatedItems.length;
 
-    if (key === "title") {
+    const illustratedPieces = ILLUSTRATED_POPUP_PIECES.get(stage.id);
+    if (illustratedPieces) {
+      illustratedPieces.forEach((piece, index) => {
+        add({ ...piece, fitTexture: true, depth: 0.08 }, index + 1);
+      });
+    } else if (key === "title") {
       // Page 1 Hero Pop-Up matching user's reference composition (Viharn left, Chedi right-back, Nora troupe center-front, lotus accents)
       add({ kind: "viharn", width: 2.28, height: 2.28, x: -1.72, z: -0.72, rotY: 0.14, depth: 0.08 }, 1);
       add({ kind: "chedi", width: 2.38, height: 2.92, x: 0.92, z: -0.68, rotY: -0.08, depth: 0.09 }, 1);
