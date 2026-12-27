@@ -2287,6 +2287,21 @@
   }
 
   /* ================= UI Rendering ================= */
+  function setBookTitleText(element, title) {
+    if (!element) return;
+    if (title !== "รอยเรื่อง ร้อยรส เมือง ณ ฅอน") {
+      element.textContent = title;
+      return;
+    }
+    const parts = ["รอยเรื่อง", "ร้อยรส", "เมือง ณ ฅอน"].map((text) => {
+      const span = document.createElement("span");
+      span.className = "book-title-part";
+      span.textContent = text;
+      return span;
+    });
+    element.replaceChildren(parts[0], " ", parts[1], " ", parts[2]);
+  }
+
   function renderCoverText() {
     const { bookTitle, bookSubtitle } = state.data;
     const texture = window.BOOK_ARTWORK.createCoverTexture(bookTitle, bookSubtitle, () => {
@@ -2294,12 +2309,12 @@
       if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-original-4";
     });
     if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-original-4";
-    document.getElementById("cover-title").textContent = bookTitle;
+    setBookTitleText(document.getElementById("cover-title"), bookTitle);
     document.getElementById("cover-subtitle").textContent = bookSubtitle;
     document.getElementById("cover-fallback-btn").setAttribute("aria-label", `เปิดหนังสือ ${bookTitle}`);
     const authTitle = document.querySelector(".auth-title");
     const authSub = document.querySelector(".auth-subtitle");
-    if (authTitle) authTitle.textContent = bookTitle;
+    setBookTitleText(authTitle, bookTitle);
     if (authSub) authSub.textContent = bookSubtitle;
     document.title = `${bookTitle} ${bookSubtitle} — หนังสือป๊อปอัป 3D`.trim();
     frontCoverMat.map?.dispose();

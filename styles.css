@@ -1168,3 +1168,7 @@ body.theme-dark .read-check-btn.is-read {
   .story-toggle-btn { padding-inline: 9px; }
   .hud-top { flex-wrap: wrap; padding: 10px 12px; }
 }
+.book-title-part {
+  display: inline-block;
+  white-space: nowrap;
+}
