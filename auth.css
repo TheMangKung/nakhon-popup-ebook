@@ -15,6 +15,12 @@
   -webkit-backdrop-filter: blur(14px);
   font-family: var(--font-ui, "IBM Plex Sans Thai", "Manrope", Tahoma, sans-serif);
   overflow-y: auto;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.auth-gate.is-leaving {
+  opacity: 0;
+  transform: scale(1.025);
+  pointer-events: none;
 }
 .auth-gate[hidden] {
   display: none !important;

@@ -61,6 +61,7 @@
 
   function showStep(step) {
     if (!gate) return;
+    gate.classList.remove("is-leaving");
     gate.hidden = false;
     stepLoading.hidden = step !== "loading";
     stepLogin.hidden = step !== "login";
@@ -76,8 +77,21 @@
   }
 
   function hideGate() {
-    if (gate) gate.hidden = true;
     editingExisting = false;
+    if (!gate || gate.hidden) return;
+    const reduce = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    if (reduce) {
+      gate.classList.remove("is-leaving");
+      gate.hidden = true;
+      return;
+    }
+    gate.classList.add("is-leaving");
+    window.setTimeout(() => {
+      if (gate.classList.contains("is-leaving")) {
+        gate.hidden = true;
+        gate.classList.remove("is-leaving");
+      }
+    }, 310);
   }
 
   function readLocalProgress() {

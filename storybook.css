@@ -543,8 +543,68 @@ body:not(.theme-dark) .quiz-footer [data-result="wrong"] { color: #8e3959; }
 .arrow-btn, #next-btn { border-radius: 8px; }
 #next-btn:not(:disabled), .story-toggle-btn { background: #e7d4f4; color: #493155; border: 1px solid #cdb1da; }
 .page-select { border-radius: 8px; background: var(--surface-soft); }
-.paper-corner, .paper-corner[data-locked="true"] { color: #543470; background: #f5e7fc; border: 1px solid #9770ac; box-shadow: 0 3px 0 #8e6a9f; }
+.paper-corner, .paper-corner[data-locked="true"] {
+  color: #543470;
+  background: #f5e7fc;
+  border: 1px solid #9770ac;
+  box-shadow: 0 3px 0 #8e6a9f;
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .paper-corner[data-locked="true"] { background: #f9d8bd; color: #633c58; }
+.paper-corner.is-turn-hidden {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.84);
+  pointer-events: none;
+}
+
+/* Smooth Map Lobby & Cover Fade Transitions */
+.map-lobby {
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.map-lobby.is-map-entering,
+.map-lobby.is-map-leaving {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+.cover-lobby .cover-actions,
+.cover-lobby .cover-header {
+  transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cover-lobby.is-cover-leaving .cover-actions,
+.cover-lobby.is-cover-leaving .cover-header {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+/* Smooth Open Animations for All Dialog Modals & Spotlight */
+@keyframes modal-pop-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes backdrop-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+:is(#story-sheet, #toc-modal, #victory-modal, #leaderboard-modal, #teacher-modal)[open] {
+  animation: modal-pop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(#story-sheet, #toc-modal, #victory-modal, #leaderboard-modal, #teacher-modal)[open]::backdrop {
+  animation: backdrop-fade-in 0.22s ease;
+}
+#spotlight-card {
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper-corner, .map-lobby, .cover-lobby .cover-actions, .cover-lobby .cover-header, #spotlight-card, .auth-gate {
+    transition: none !important;
+  }
+  :is(#story-sheet, #toc-modal, #victory-modal, #leaderboard-modal, #teacher-modal)[open],
+  :is(#story-sheet, #toc-modal, #victory-modal, #leaderboard-modal, #teacher-modal)[open]::backdrop {
+    animation: none !important;
+  }
+}
 .paper-actionbar .pill-btn, .paper-actionbar #paper-quiz-btn { background: #fff6e8; color: #473052; border-color: #dcc7e5; box-shadow: var(--shadow); border-radius: 11px; }
 .paper-actionbar #paper-quiz-btn { background: #ead8f6; border-color: #c7addb; }
 .paper-lamp[aria-pressed="true"] { background: #fce6a6; color: #46334d; }
@@ -757,10 +817,11 @@ body[data-view="book"][data-mode="popup"] .spotlight-card {
   min-height: 0;
   min-width: 0;
   gap: 5px;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .popup-dock-content.is-switching {
-  opacity: 0.3;
+  opacity: 0;
+  transform: translateY(6px);
 }
 .popup-dock-meta {
   display: flex;

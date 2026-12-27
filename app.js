@@ -719,6 +719,9 @@
     } else if (camera.view?.enabled) camera.clearViewOffset();
     if (isCover && (coverOffset.x !== target.x || coverOffset.y !== target.y)) coverNeedsRender = true;
   }
+  controls.addEventListener("start", () => {
+    if (document.body.dataset.view === "cover") camTransition = null;
+  });
   controls.addEventListener("change", () => {
     if (document.body.dataset.view === "cover") coverNeedsRender = true;
   });
@@ -1366,8 +1369,8 @@
     pageTurn = { index, previous, next, backing, forward, start: performance.now() };
     state.travelling = true;
     els.container.setAttribute("aria-busy", "true");
-    paperPrev.hidden = true;
-    paperNext.hidden = true;
+    paperPrev.classList.add("is-turn-hidden");
+    paperNext.classList.add("is-turn-hidden");
     playTone("flip");
     mascot?.onPaperTurnStart(forward, 960);
   }
@@ -1411,18 +1414,22 @@
   }
 
   function placePaperCorners() {
-    const available = state.mode === "paper" && state.isOpen && state.openProgress > 0.86 && !state.storyOpen && !pageTurn;
+    const available = state.mode === "paper" && state.isOpen && state.openProgress > 0.86 && !state.storyOpen && !pageTurn && !state.travelling;
     const last = state.data.stages.length - 1;
     const score = state.stars[state.data.stages[state.currentIndex].id];
     for (const [side, button] of [[-1, paperPrev], [1, paperNext]]) {
-      if (!available || (side < 0 ? state.currentIndex === 0 : state.currentIndex === last && score)) {
-        button.hidden = true;
+      const shouldHide = !available || (side < 0 ? state.currentIndex === 0 : state.currentIndex === last && score);
+      if (shouldHide) {
+        button.classList.add("is-turn-hidden");
+        if (!pageTurn) button.hidden = true;
         continue;
       }
       cornerPosition.set(side * (PAGE_W - 0.22), COVER_THICK + PAGE_THICK + 0.09, PAGE_D / 2 - 0.18).project(camera);
       const x = (cornerPosition.x + 1) * window.innerWidth / 2;
       const y = (1 - cornerPosition.y) * window.innerHeight / 2;
-      button.hidden = x < 21 || x > window.innerWidth - 21 || y < 48 || y > window.innerHeight - 84;
+      const outOfBounds = x < 21 || x > window.innerWidth - 21 || y < 48 || y > window.innerHeight - 84;
+      button.hidden = outOfBounds;
+      button.classList.toggle("is-turn-hidden", outOfBounds);
       button.style.left = `${x}px`;
       button.style.top = `${y}px`;
     }
@@ -2143,33 +2150,52 @@
   }
 
   let camTransition = null;
+  let reverseMotion = false;
+  function getCoverCameraPose() {
+    const scale = Math.max(1, 0.88 / camera.aspect);
+    const target = new THREE.Vector3(1.66, 0.18, 0.08);
+    const offset = new THREE.Vector3(0.46 * scale, 7.6 * scale - 0.18, 4.65 * scale - 0.08);
+    return { pos: target.clone().add(offset), target };
+  }
   function seedWorldSkyFromCurrent() {
     worldSkyUniforms.uTop.value.copy(scene.background);
     worldSkyUniforms.uHorizon.value.copy(scene.background);
     worldSkyUniforms.uBottom.value.copy(scene.background);
   }
-  function startPopupCameraGlide(fromPos, fromTarget, duration = 1180) {
-    const pose = getPopupCameraPose();
+  function startCameraGlide(fromPos, fromTarget, toPos, toTarget, duration = 900, mode = state.mode) {
     if (map.motion.matches) {
       camTransition = null;
-      popupBasePos.set(...pose.pos);
-      popupBaseTarget.set(...pose.target);
-      camera.position.copy(popupBasePos);
-      camera.lookAt(popupBaseTarget);
+      camera.position.copy(toPos);
+      controls.target.copy(toTarget);
+      if (mode === "popup") {
+        popupBasePos.copy(toPos);
+        popupBaseTarget.copy(toTarget);
+      }
+      camera.lookAt(toTarget);
       state.camGoal = null;
       state.targetGoal = null;
       return;
     }
-    popupBasePos.copy(fromPos);
-    popupBaseTarget.copy(fromTarget);
+    if (mode === "popup") {
+      popupBasePos.copy(fromPos);
+      popupBaseTarget.copy(fromTarget);
+    }
     camTransition = {
       start: performance.now(),
       duration,
+      mode,
       fromPos: fromPos.clone(),
-      fromTarget: fromTarget.clone()
+      fromTarget: fromTarget.clone(),
+      toPos: toPos.clone(),
+      toTarget: toTarget.clone()
     };
     state.camGoal = null;
     state.targetGoal = null;
+    coverNeedsRender = true;
+  }
+  function startPopupCameraGlide(fromPos, fromTarget, duration = 1180) {
+    const pose = getPopupCameraPose();
+    startCameraGlide(fromPos, fromTarget, new THREE.Vector3(...pose.pos), new THREE.Vector3(...pose.target), duration, "popup");
   }
 
   function moveCameraTo(pos, target) {
@@ -2318,6 +2344,217 @@
       }
     } else els.storyTitle.focus({ preventScroll: true });
     mascot?.notifyViewChange();
+  }
+
+  async function transitionPopupToPaper() {
+    if (state.travelling || !webglAvailable || !state.isOpen || state.mode !== "popup") return;
+    if (map.motion.matches) {
+      state.preferredMode = "paper";
+      try { localStorage.setItem(MODE_KEY, "paper"); } catch {}
+      setMode("paper");
+      renderPageSelectAndProgress();
+      return;
+    }
+    state.travelling = true;
+    reverseMotion = true;
+    stopSpeakThai();
+    clearSpotlight();
+    hoveredCutout = null;
+    els.hoverLabel.hidden = true;
+    setStoryOpen(false);
+    popupDockEls.dock?.classList.add("is-entering");
+
+    const startBg = scene.background.clone();
+    const targetBg = new THREE.Color("#f5f0e6");
+    const startHemi = hemiLight.intensity;
+    const startKey = keyLight.intensity;
+    const fromPos = camera.position.clone();
+    const fromTarget = popupBaseTarget.clone();
+    const paperPose = getPaperCameraPose();
+    const toPos = new THREE.Vector3(...paperPose.pos);
+    const toTarget = new THREE.Vector3(...paperPose.target);
+
+    if (!coverFurniture.visible) coverFurniture.visible = true;
+    coverFurniture.position.y = -4.2;
+    let swappedToPaper = false;
+
+    try {
+      await new Promise((resolve) => {
+        const start = performance.now();
+        const duration = 950;
+        function frame(now) {
+          const elapsed = Math.min(1, (now - start) / duration);
+          const ease = elapsed < 0.5 ? 4 * elapsed * elapsed * elapsed : 1 - Math.pow(-2 * elapsed + 2, 3) / 2;
+
+          // Fold pop-ups flat during first half (0 -> 0.52)
+          const foldT = Math.min(1, elapsed / 0.52);
+          state.popupProgress = 1 - foldT;
+          if (currentSpread) applySpreadFold(currentSpread, state.popupProgress);
+
+          // Gently rise wooden cover table & soften sky toward library room
+          coverFurniture.position.y = -4.2 * (1 - ease);
+          worldSkyUniforms.uTop.value.lerpColors(startBg, targetBg, foldT);
+          worldSkyUniforms.uHorizon.value.lerpColors(startBg, targetBg, foldT);
+          worldSkyUniforms.uBottom.value.lerpColors(startBg, targetBg, foldT);
+          scene.background.lerpColors(startBg, targetBg, ease);
+          scene.fog.color.lerpColors(startBg, targetBg, ease);
+          hemiLight.intensity = startHemi + (0.95 - startHemi) * ease;
+          keyLight.intensity = startKey + (1.15 - startKey) * ease;
+
+          // Smoothly glide camera from popup front pose up to locked paper overhead pose
+          camera.position.lerpVectors(fromPos, toPos, ease);
+          controls.target.lerpVectors(fromTarget, toTarget, ease);
+          camera.lookAt(controls.target);
+
+          if (elapsed >= 0.52 && !swappedToPaper) {
+            swappedToPaper = true;
+            theatreGroup.visible = false;
+            popupTurnPivot.visible = false;
+            worldBackdropGroup.visible = false;
+            worldGoal = null;
+            roomGroup.visible = true;
+            desk.visible = false;
+            state.mode = "paper";
+            refreshPrintedSpread();
+          }
+
+          if (elapsed < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+
+      state.preferredMode = "paper";
+      try { localStorage.setItem(MODE_KEY, "paper"); } catch {}
+      document.body.dataset.mode = "paper";
+      updateModeChoices();
+      setCameraInteractions("paper");
+      state.popupProgress = 0;
+      coverFurniture.position.y = 0;
+      popupDockEls.dock?.classList.remove("is-entering");
+      renderPopupDock(false);
+      renderPageSelectAndProgress();
+      mascot?.notifyViewChange();
+    } finally {
+      reverseMotion = false;
+      state.travelling = false;
+    }
+  }
+
+  async function closeBookToCover(focus = true) {
+    if (state.travelling || !state.isOpen || !webglAvailable || state.mode === "book" || map.motion.matches) {
+      showCover(focus);
+      return;
+    }
+    state.travelling = true;
+    reverseMotion = true;
+    camTransition = null;
+    stopSpeakThai();
+    stopQuizTimer();
+    setStoryOpen(false);
+    clearSpotlight();
+    closeEditor();
+    els.readerOptions.open = false;
+    popupDockEls.dock?.classList.add("is-entering");
+
+    const fromPopup = state.mode === "popup";
+    const fromPos = camera.position.clone();
+    const fromTarget = fromPopup ? popupBaseTarget.clone() : controls.target.clone();
+    const coverPose = getCoverCameraPose();
+    const startBg = scene.background.clone();
+    const targetBg = new THREE.Color("#f5f0e6");
+    if (!coverFurniture.visible) coverFurniture.visible = true;
+    if (fromPopup) coverFurniture.position.y = -4.2;
+
+    try {
+      await new Promise((resolve) => {
+        const start = performance.now();
+        const duration = fromPopup ? 1050 : 780;
+        const foldCut = fromPopup ? 0.45 : 0;
+        function frame(now) {
+          const elapsed = Math.min(1, (now - start) / duration);
+          const ease = elapsed < 0.5 ? 4 * elapsed * elapsed * elapsed : 1 - Math.pow(-2 * elapsed + 2, 3) / 2;
+
+          if (fromPopup) {
+            const foldT = Math.min(1, elapsed / foldCut);
+            state.popupProgress = 1 - foldT;
+            if (currentSpread) applySpreadFold(currentSpread, state.popupProgress);
+            worldSkyUniforms.uTop.value.lerpColors(startBg, targetBg, foldT);
+            worldSkyUniforms.uHorizon.value.lerpColors(startBg, targetBg, foldT);
+            worldSkyUniforms.uBottom.value.lerpColors(startBg, targetBg, foldT);
+            scene.background.lerpColors(startBg, targetBg, ease);
+            scene.fog.color.lerpColors(startBg, targetBg, ease);
+            coverFurniture.position.y = -4.2 * (1 - foldT);
+            if (elapsed >= foldCut) {
+              theatreGroup.visible = false;
+              worldBackdropGroup.visible = false;
+              worldGoal = null;
+            }
+          }
+
+          const closeT = fromPopup ? Math.max(0, (elapsed - foldCut) / (1 - foldCut)) : elapsed;
+          const closeEase = closeT * closeT * (3 - 2 * closeT);
+          state.openProgress = 1 - closeEase;
+          arrangeBookTable(state.openProgress);
+
+          camera.position.lerpVectors(fromPos, coverPose.pos, ease);
+          controls.target.lerpVectors(fromTarget, coverPose.target, ease);
+          camera.lookAt(controls.target);
+
+          if (elapsed < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+    } finally {
+      reverseMotion = false;
+      state.travelling = false;
+      state.openProgress = 0;
+      state.popupProgress = 0;
+      coverFurniture.position.y = 0;
+      arrangeBookTable(0);
+      showCover(focus);
+      coverNeedsRender = true;
+    }
+  }
+
+  async function openMapView() {
+    if (state.travelling) return;
+    const coverEl = document.getElementById("cover-lobby");
+    const mapEl = document.getElementById("map-lobby");
+    if (map.motion.matches) {
+      revealMap();
+      const idx = Math.min(firstIncomplete(), state.data.stages.length - 1);
+      map.center(idx);
+      map.focus(idx);
+      return;
+    }
+    state.travelling = true;
+    coverEl?.classList.add("is-cover-leaving");
+    mapEl?.classList.add("is-map-entering");
+    revealMap();
+    requestAnimationFrame(() => mapEl?.classList.remove("is-map-entering"));
+    await new Promise((r) => setTimeout(r, 340));
+    coverEl?.classList.remove("is-cover-leaving");
+    state.travelling = false;
+    const idx = Math.min(firstIncomplete(), state.data.stages.length - 1);
+    map.center(idx);
+    map.focus(idx);
+  }
+
+  async function closeMapToCover() {
+    if (state.travelling) return;
+    const mapEl = document.getElementById("map-lobby");
+    if (map.motion.matches) {
+      showCover(true);
+      return;
+    }
+    state.travelling = true;
+    mapEl?.classList.add("is-map-leaving");
+    await new Promise((r) => setTimeout(r, 300));
+    showCover(true);
+    mapEl?.classList.remove("is-map-leaving");
+    state.travelling = false;
   }
 
   function revealMap() {
@@ -2595,6 +2832,13 @@
           oldSpread.rightRoot.visible = !pastMid;
           oldSpread.centerRoot.visible = !pastMid;
 
+          if (t >= 0.52 && !dockSwapped) {
+            dockSwapped = true;
+            state.currentIndex = index;
+            renderPopupDock(true);
+            popupDockEls.content?.classList.remove("is-switching");
+          }
+
           if (forward) {
             newSpread.rightRoot.visible = t >= 0.35;
             newSpread.leftRoot.visible = pastMid;
@@ -2609,6 +2853,7 @@
           if (elapsed < 1) requestAnimationFrame(frame);
           else resolve();
         }
+        let dockSwapped = false;
         requestAnimationFrame(frame);
       });
 
@@ -2652,6 +2897,7 @@
 
   async function navigate(destination) {
     const origin = state.isOpen ? state.currentIndex : null;
+    const mapEl = document.getElementById("map-lobby");
     setStoryOpen(false);
     hoveredCutout = null;
     els.hoverLabel.hidden = true;
@@ -2660,8 +2906,19 @@
     closeEditor();
     els.readerOptions.open = false;
     try {
-      await map.travel(origin, destination, revealMap);
+      await map.travel(origin, destination, () => {
+        if (!map.motion.matches && destination === null) mapEl?.classList.add("is-map-entering");
+        revealMap();
+        if (!map.motion.matches && destination === null) {
+          requestAnimationFrame(() => mapEl?.classList.remove("is-map-entering"));
+        }
+      });
+      if (!map.motion.matches && destination !== null) {
+        mapEl?.classList.add("is-map-leaving");
+        await new Promise((r) => setTimeout(r, 220));
+      }
     } finally {
+      mapEl?.classList.remove("is-map-leaving", "is-map-entering");
       state.travelling = false;
       if (destination === null) {
         state.isOpen = false;
@@ -2754,6 +3011,10 @@
 
   function chooseReadingMode(mode) {
     if (state.travelling || !webglAvailable || mode === state.preferredMode) return;
+    if (state.isOpen && state.mode === "popup" && mode === "paper") {
+      transitionPopupToPaper();
+      return;
+    }
     state.preferredMode = mode;
     try { localStorage.setItem(MODE_KEY, mode); } catch {}
     if (!state.isOpen) {
@@ -2963,15 +3224,9 @@
   const fallbackCover = document.getElementById("cover-fallback-btn");
   fallbackCover.hidden = webglAvailable;
   fallbackCover.addEventListener("click", openFromCover);
-  document.getElementById("cover-map-btn").addEventListener("click", () => {
-    if (state.travelling) return;
-    revealMap();
-    const index = Math.min(firstIncomplete(), state.data.stages.length - 1);
-    map.center(index);
-    map.focus(index);
-  });
-  document.getElementById("map-cover-btn").addEventListener("click", () => showCover());
-  document.getElementById("close-book-btn").addEventListener("click", () => showCover());
+  document.getElementById("cover-map-btn").addEventListener("click", openMapView);
+  document.getElementById("map-cover-btn").addEventListener("click", closeMapToCover);
+  document.getElementById("close-book-btn").addEventListener("click", () => closeBookToCover(true));
   els.quizContinueBtn.addEventListener("click", () => {
     stopQuizTimer();
     stopSpeakThai();
@@ -3128,18 +3383,20 @@
     const t = clock.elapsedTime;
     const view = document.body.dataset.view;
     const isCover = view === "cover";
-    const coverMoving = coverNeedsRender || state.camGoal || state.openProgress > 0.002 || state.popupProgress > 0.002;
+    const coverMoving = coverNeedsRender || reverseMotion || camTransition || state.camGoal || state.openProgress > 0.002 || state.popupProgress > 0.002;
     if (!webglAvailable || (isCover ? !coverMoving : view !== "book" || state.mode === "book")) return;
-    if (state.mode === "paper" && state.storyOpen && state.openProgress > 0.998 && !state.camGoal && !pageTurn) return;
+    if (state.mode === "paper" && state.storyOpen && state.openProgress > 0.998 && !state.camGoal && !pageTurn && !reverseMotion && !camTransition) return;
     if (isCover) coverNeedsRender = false;
     motes.visible = !isCover && state.mode === "popup";
     const reduce = map.motion.matches;
 
-    const openTarget = state.isOpen ? 1 : 0;
-    const openRate = state.mode === "popup" && state.isOpen && !isCover ? 3.4 : 4.5;
-    state.openProgress += (openTarget - state.openProgress) * (reduce ? 1 : 1 - Math.exp(-dt * openRate));
-    if (Math.abs(state.openProgress - openTarget) < 0.002) state.openProgress = openTarget;
-    if (state.mode === "popup" && state.isOpen && !isCover) {
+    if (!reverseMotion) {
+      const openTarget = state.isOpen ? 1 : 0;
+      const openRate = state.mode === "popup" && state.isOpen && !isCover ? 3.4 : 4.5;
+      state.openProgress += (openTarget - state.openProgress) * (reduce ? 1 : 1 - Math.exp(-dt * openRate));
+      if (Math.abs(state.openProgress - openTarget) < 0.002) state.openProgress = openTarget;
+    }
+    if (!reverseMotion && state.mode === "popup" && state.isOpen && !isCover) {
       // Smoothly glide the cover studio table down and crossfade into the book's own sky world
       coverFurniture.visible = state.openProgress < 0.88;
       coverFurniture.position.y = -Math.pow(state.openProgress, 1.6) * 4.8;
@@ -3160,7 +3417,7 @@
         keyLight.intensity += (worldGoal.keyIntensity - keyLight.intensity) * wAmt;
         motes.material.color.lerp(worldGoal.moteColor, wAmt);
       }
-    } else {
+    } else if (!reverseMotion) {
       coverFurniture.position.y = 0;
       if (coverFurniture.visible) arrangeBookTable(state.openProgress);
     }
@@ -3170,7 +3427,7 @@
     leftPageMesh.visible = state.openProgress > 0.42;
     ribbon.visible = state.openProgress > 0.3;
 
-    if (!sceneMotion) {
+    if (!sceneMotion && !reverseMotion) {
       const wantPopup = state.isOpen && state.mode === "popup" && state.openProgress > 0.52;
       const popTarget = wantPopup ? 1 : 0;
       state.popupProgress += (popTarget - state.popupProgress) * (reduce ? 1 : 1 - Math.exp(-dt * 3.0));
@@ -3202,13 +3459,17 @@
 
     const lockedPopup = view === "book" && state.mode === "popup";
     const lockedPaper = view === "book" && state.mode === "paper";
-    if (lockedPopup) {
+    if (reverseMotion) {
+      // Handled smoothly inside closeBookToCover / transitionPopupToPaper
+    } else if (lockedPopup) {
       const pose = getPopupCameraPose();
       if (camTransition && !reduce) {
         const p = Math.min(1, Math.max(0, (performance.now() - camTransition.start) / camTransition.duration));
         const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-        popupBasePos.lerpVectors(camTransition.fromPos, new THREE.Vector3(...pose.pos), ease);
-        popupBaseTarget.lerpVectors(camTransition.fromTarget, new THREE.Vector3(...pose.target), ease);
+        const toP = camTransition.toPos || new THREE.Vector3(...pose.pos);
+        const toT = camTransition.toTarget || new THREE.Vector3(...pose.target);
+        popupBasePos.lerpVectors(camTransition.fromPos, toP, ease);
+        popupBaseTarget.lerpVectors(camTransition.fromTarget, toT, ease);
         if (p >= 1) camTransition = null;
       } else {
         camTransition = null;
@@ -3232,30 +3493,50 @@
       );
       camera.lookAt(popupBaseTarget);
     } else if (lockedPaper) {
-      const pose = getPaperCameraPose();
-      const goalPos = state.camGoal || new THREE.Vector3(...pose.pos);
-      const goalTgt = state.targetGoal || new THREE.Vector3(...pose.target);
-      const cAmt = reduce ? 1 : 1 - Math.exp(-dt * 6.5);
-      camera.position.lerp(goalPos, cAmt);
-      controls.target.lerp(goalTgt, cAmt);
-      if (state.camGoal && camera.position.distanceTo(state.camGoal) < 0.03) {
-        camera.position.copy(goalPos);
-        controls.target.copy(goalTgt);
-        state.camGoal = null;
-        state.targetGoal = null;
-      }
-      camera.lookAt(controls.target);
-    } else {
-      if (state.camGoal && state.targetGoal) {
-        const amount = reduce ? 1 : 1 - Math.exp(-dt * 4.2);
-        camera.position.lerp(state.camGoal, amount);
-        controls.target.lerp(state.targetGoal, amount);
-        if (camera.position.distanceTo(state.camGoal) < 0.05) {
+      if (camTransition && !reduce) {
+        const p = Math.min(1, Math.max(0, (performance.now() - camTransition.start) / camTransition.duration));
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        camera.position.lerpVectors(camTransition.fromPos, camTransition.toPos, ease);
+        controls.target.lerpVectors(camTransition.fromTarget, camTransition.toTarget, ease);
+        if (p >= 1) camTransition = null;
+      } else {
+        const pose = getPaperCameraPose();
+        const goalPos = state.camGoal || new THREE.Vector3(...pose.pos);
+        const goalTgt = state.targetGoal || new THREE.Vector3(...pose.target);
+        const cAmt = reduce ? 1 : 1 - Math.exp(-dt * 6.5);
+        camera.position.lerp(goalPos, cAmt);
+        controls.target.lerp(goalTgt, cAmt);
+        if (state.camGoal && camera.position.distanceTo(state.camGoal) < 0.03) {
+          camera.position.copy(goalPos);
+          controls.target.copy(goalTgt);
           state.camGoal = null;
           state.targetGoal = null;
         }
       }
-      if (controls.enabled) controls.update();
+      camera.lookAt(controls.target);
+    } else {
+      if (camTransition && !reduce) {
+        const p = Math.min(1, Math.max(0, (performance.now() - camTransition.start) / camTransition.duration));
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        camera.position.lerpVectors(camTransition.fromPos, camTransition.toPos, ease);
+        controls.target.lerpVectors(camTransition.fromTarget, camTransition.toTarget, ease);
+        camera.lookAt(controls.target);
+        if (p >= 1) {
+          camTransition = null;
+          if (controls.enabled) controls.update();
+        }
+      } else {
+        if (state.camGoal && state.targetGoal) {
+          const amount = reduce ? 1 : 1 - Math.exp(-dt * 4.2);
+          camera.position.lerp(state.camGoal, amount);
+          controls.target.lerp(state.targetGoal, amount);
+          if (camera.position.distanceTo(state.camGoal) < 0.05) {
+            state.camGoal = null;
+            state.targetGoal = null;
+          }
+        }
+        if (controls.enabled) controls.update();
+      }
     }
     updateCoverFraming(isCover, reduce ? 1 : 1 - Math.exp(-dt * 6));
     if (view === "book" && state.mode === "paper") {
