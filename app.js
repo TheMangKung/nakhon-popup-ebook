@@ -1659,9 +1659,9 @@
     ]],
     // The source image numbers follow the reader's displayed page numbers.
     ["p-5", [
-      { kind: "s7-wall", width: 4.1, height: 1.90, x: 0, z: -0.75, label: "กำแพงเมืองเก่านครศรีธรรมราช" },
-      { kind: "s7-market", width: 2.2, height: 1.54, x: 1.43, z: 0.03, rotY: -0.11, label: "ซุ้มและสวนหน้ากำแพง" },
-      { kind: "s7-visitors", width: 1.60, height: 2.03, x: -1.16, z: 0.69, rotY: 0.11, label: "ผู้มาเที่ยวกำแพงเมือง" }
+      { kind: "s7-market", width: 2.03, height: 1.44, x: 1.78, z: -0.13, rotY: -0.11, label: "ซุ้มและสวนหน้ากำแพง" },
+      { kind: "s7-visitors", width: 1.37, height: 1.77, x: -1.80, z: 0.16, rotY: 0.11, label: "ผู้มาเที่ยวกำแพงเมือง" },
+      { kind: "s7-title", width: 4.13, height: 1.73, x: 0, z: 0.88, label: "กำแพงเมืองนครศรีธรรมราช" }
     ]],
     ["p-6", [
       { kind: "s8-chedi", width: 2.34, height: 3.02, x: 0.77, z: -0.91, rotY: -0.06, label: "เจดีย์พระบรมธาตุ" },

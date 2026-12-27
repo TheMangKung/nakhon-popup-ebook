@@ -951,7 +951,7 @@
     "p4b-tree": { url: "assets/popup/cutout-p4b-tree.webp", w: 620, h: 666 },
     "p4b-chedi": { url: "assets/popup/cutout-p4b-chedi.webp", w: 404, h: 699 },
     "p4b-viharn": { url: "assets/popup/cutout-p4b-viharn.webp", w: 578, h: 570 },
-    "s7-wall": { url: "assets/popup/cutout-s7-wall.webp", w: 720, h: 324 },
+    "s7-title": { url: "assets/popup/cutout-s7-title.webp", w: 1056, h: 416 },
     "s7-visitors": { url: "assets/popup/cutout-s7-visitors.webp", w: 397, h: 599 },
     "s7-market": { url: "assets/popup/cutout-s7-market.webp", w: 662, h: 501 },
     "s8-viharn": { url: "assets/popup/cutout-s8-viharn.webp", w: 720, h: 533 },
