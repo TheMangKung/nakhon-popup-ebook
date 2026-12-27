@@ -1120,7 +1120,7 @@
   const bookGroup = new THREE.Group();
   scene.add(bookGroup);
 
-  const leatherMat = new THREE.MeshStandardMaterial({ color: "#3d2352", roughness: 0.72, metalness: 0.05 });
+  const leatherMat = new THREE.MeshStandardMaterial({ color: "#2b3854", roughness: 0.72, metalness: 0.05 });
   const goldTrimMat = new THREE.MeshStandardMaterial({ color: "#d8ae62", roughness: 0.56, metalness: 0.14 });
   const pageEdgeTex = window.BOOK_ARTWORK.createPageEdgeTexture();
   const pageBlockMat = new THREE.MeshStandardMaterial({ map: pageEdgeTex, roughness: 0.85 });
@@ -1800,9 +1800,9 @@
     const { bookTitle, bookSubtitle } = state.data;
     const texture = window.BOOK_ARTWORK.createCoverTexture(bookTitle, bookSubtitle, () => {
       coverNeedsRender = true;
-      if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-1";
+      if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-2";
     });
-    if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-1";
+    if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-2";
     document.getElementById("cover-title").textContent = bookTitle;
     document.getElementById("cover-subtitle").textContent = bookSubtitle;
     document.getElementById("cover-fallback-btn").setAttribute("aria-label", `เปิดหนังสือ ${bookTitle}`);

@@ -147,17 +147,12 @@ window.BOOK_ARTWORK = (() => {
     const c = makeCanvas(w, h);
     const ctx = c.getContext("2d");
 
-    // Clean mulberry-plum fallback frame shown immediately before image finishes decoding
+    // Clean twilight-indigo fallback fill shown immediately before image finishes decoding
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#482c61");
-    grad.addColorStop(1, "#311b44");
+    grad.addColorStop(0, "#2c3b59");
+    grad.addColorStop(1, "#1e2840");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#d8ae62";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(52, 42, 1113, 1416, 18);
-    ctx.stroke();
 
     const tex = toTexture(c);
     tex.anisotropy = 8;
@@ -170,7 +165,7 @@ window.BOOK_ARTWORK = (() => {
       tex.needsUpdate = true;
       if (typeof onReady === "function") onReady(c);
     };
-    img.src = "assets/book-cover.png?v=cover-1";
+    img.src = "assets/book-cover.png?v=cover-2";
     return tex;
   }
 
