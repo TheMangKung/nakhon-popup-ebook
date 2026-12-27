@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=dark-default-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=stage-img-1" />
+  <link rel="stylesheet" href="auth.css?v=cms-v2" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover" class="theme-dark cozy-lamp-room">
@@ -642,11 +642,45 @@
           </div>
 
           <div id="teacher-panel-editor" class="teacher-panel" role="tabpanel" aria-labelledby="teacher-tab-editor" hidden>
+            <details id="te-book-meta-box" class="te-book-meta">
+              <summary class="te-book-meta-summary">
+                <span>ตั้งค่าชื่อหนังสือและสำรองข้อมูล (JSON)</span>
+                <span id="te-unsaved-badge" class="te-unsaved-badge" hidden>ยังไม่บันทึก</span>
+              </summary>
+              <div class="te-book-meta-body">
+                <div class="te-book-meta-grid">
+                  <label class="te-field">
+                    <span>ชื่อหนังสือ</span>
+                    <input id="te-book-title" type="text" placeholder="เช่น รอยเรื่อง รอยรส" />
+                  </label>
+                  <label class="te-field">
+                    <span>ชื่อรองหนังสือ</span>
+                    <input id="te-book-subtitle" type="text" placeholder="เช่น เมือง ณ ฅอน" />
+                  </label>
+                </div>
+                <div class="te-book-meta-actions">
+                  <button id="te-export-json-btn" class="pill-btn small" type="button">ส่งออกสำรอง JSON</button>
+                  <button id="te-import-json-btn" class="pill-btn small" type="button">นำเข้าไฟล์ JSON</button>
+                  <input id="te-import-json-file" type="file" accept="application/json,.json" hidden />
+                </div>
+              </div>
+            </details>
+
             <div class="te-workbench">
               <aside class="te-sidebar">
                 <div class="te-sidebar-head">
-                  <strong>รายการทั้ง 24 หน้า</strong>
+                  <strong id="te-stage-count-label">รายการหน้า (24 หน้า)</strong>
                   <span id="te-edited-count" class="te-edited-count"></span>
+                </div>
+                <div class="te-sidebar-filters">
+                  <input id="te-stage-search" type="search" placeholder="ค้นหาหน้าหรือหมวด..." aria-label="ค้นหาหน้าหรือหมวดหมู่" />
+                  <select id="te-category-filter" aria-label="กรองตามหมวดหมู่">
+                    <option value="">ทุกหมวดหมู่</option>
+                  </select>
+                </div>
+                <div class="te-page-actions">
+                  <button id="te-add-page-btn" class="pill-btn small" type="button">+ เพิ่มหน้า</button>
+                  <button id="te-dup-page-btn" class="pill-btn small" type="button">คัดลอกหน้า</button>
                 </div>
                 <div id="te-stage-list" class="te-stage-list" role="listbox" aria-label="เลือกหน้าหนังสือ"></div>
               </aside>
@@ -654,13 +688,43 @@
               <div class="te-main">
                 <div class="te-stage-head">
                   <div class="te-stage-head-info">
-                    <strong id="te-stage-badge">หน้า 1</strong>
+                    <strong id="te-stage-badge">หน้า 1 / 24</strong>
                     <span id="te-stage-category"></span>
                   </div>
-                  <button id="te-reset-page-btn" class="pill-btn small" type="button">คืนค่าหน้านี้</button>
+                  <div class="te-stage-head-actions">
+                    <button id="te-move-up-btn" class="pill-btn small te-icon-btn" type="button" title="เลื่อนขึ้น" aria-label="เลื่อนหน้าขึ้น">▲</button>
+                    <button id="te-move-down-btn" class="pill-btn small te-icon-btn" type="button" title="เลื่อนลง" aria-label="เลื่อนหน้าลง">▼</button>
+                    <button id="te-reset-page-btn" class="pill-btn small" type="button">คืนค่าหน้านี้</button>
+                    <button id="te-delete-page-btn" class="pill-btn danger small" type="button">ลบหน้านี้</button>
+                  </div>
                 </div>
 
                 <form id="te-editor-form" class="te-form" novalidate>
+                  <fieldset class="te-section">
+                    <legend>โครงสร้างและหมวดหมู่ด้านบน</legend>
+                    <div class="te-cat-row">
+                      <label class="te-field">
+                        <span>หมวดหมู่ด้านบน (เช่น ส่วนนำ, ความเป็นมา, สถานที่สำคัญ)</span>
+                        <input id="te-category" type="text" list="te-category-datalist" placeholder="ระบุชื่อหมวดหมู่" required />
+                        <datalist id="te-category-datalist"></datalist>
+                      </label>
+                      <button id="te-rename-cat-btn" class="pill-btn small" type="button">เปลี่ยนชื่อหมวดนี้ทุกหน้า</button>
+                    </div>
+                    <div class="te-row-2">
+                      <label class="te-field">
+                        <span>เลขบท (ถ้ามี) เช่น 3.1</span>
+                        <input id="te-section-label" type="text" placeholder="เว้นว่างได้" />
+                      </label>
+                      <label class="te-field">
+                        <span>รูปแบบหน้า</span>
+                        <select id="te-page-type">
+                          <option value="popup3d">ป๊อปอัป 3D</option>
+                          <option value="standard">หน้าอ่านมาตรฐาน</option>
+                        </select>
+                      </label>
+                    </div>
+                  </fieldset>
+
                   <fieldset class="te-section">
                     <legend>เนื้อหาหนังสือ</legend>
                     <label class="te-field">
@@ -708,19 +772,50 @@
                   </fieldset>
 
                   <fieldset class="te-section">
-                    <legend>ควิซประจำหน้า</legend>
-                    <p id="te-minigame-note" class="te-minigame-note" hidden>หน้านี้ใช้มินิเกมกวนข้าวยาคูแทนควิซ 4 ตัวเลือก สามารถแก้ไขเนื้อหาด้านบนได้ตามปกติ</p>
-                    <div id="te-quiz-toggle-wrap">
-                      <label class="te-switch">
-                        <input id="te-quiz-enabled" type="checkbox" />
-                        <span>เปิดใช้งานควิซในหน้านี้</span>
+                    <legend>ฉากป๊อปอัป 3D และจุดคลิกเกร็ดความรู้</legend>
+                    <div class="te-row-2">
+                      <label class="te-field">
+                        <span>ธีมฉากป๊อปอัป 3D</span>
+                        <select id="te-scene-key"></select>
+                      </label>
+                      <label class="te-field">
+                        <span>สีพื้นเวที</span>
+                        <div class="te-color-field">
+                          <input id="te-mat-color" type="color" value="#ebe2cf" aria-label="เลือกสีพื้นเวที" />
+                          <span id="te-mat-color-hex" class="te-color-hex">#ebe2cf</span>
+                        </div>
                       </label>
                     </div>
+                    <div class="te-hotspots-wrap">
+                      <div class="te-hotspots-head">
+                        <span>จุดคลิกเกร็ดความรู้บนฉาก 3D (Hotspots)</span>
+                        <button id="te-add-hotspot-btn" class="pill-btn small" type="button">+ เพิ่มจุดเกร็ดความรู้</button>
+                      </div>
+                      <div id="te-hotspots-list" class="te-hotspots-list"></div>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="te-section">
+                    <legend>กิจกรรมท้ายหน้า (ควิซ / มินิเกม)</legend>
+                    <div class="te-challenge-tabs" role="group" aria-label="เลือกรูปแบบกิจกรรมท้ายหน้า">
+                      <button type="button" class="te-seg-btn" data-te-challenge="none" aria-pressed="true">ไม่มีกิจกรรม</button>
+                      <button type="button" class="te-seg-btn" data-te-challenge="quiz" aria-pressed="false">ควิซ</button>
+                      <button type="button" class="te-seg-btn" data-te-challenge="minigame" aria-pressed="false">มินิเกมกวนข้าวยาคู</button>
+                    </div>
+                    <p id="te-minigame-note" class="te-minigame-note" hidden>หน้านี้ใช้มินิเกมกวนข้าวยาคู 10 วัตถุดิบ (ผ่านแล้วรับ 3 ดาว)</p>
                     <div id="te-quiz-fields" class="te-quiz-fields" hidden>
                       <label class="te-field">
                         <span>คำถาม (โจทย์)</span>
                         <textarea id="te-quiz-prompt" rows="2"></textarea>
                       </label>
+                      <div class="te-opt-count-row">
+                        <span>จำนวนตัวเลือก</span>
+                        <div class="te-opt-count-group" role="group" aria-label="เลือกจำนวนตัวเลือกควิซ">
+                          <button type="button" class="te-seg-btn is-sm" data-te-opt-count="2" aria-pressed="false">2 ข้อ</button>
+                          <button type="button" class="te-seg-btn is-sm" data-te-opt-count="3" aria-pressed="false">3 ข้อ</button>
+                          <button type="button" class="te-seg-btn is-sm" data-te-opt-count="4" aria-pressed="true">4 ข้อ</button>
+                        </div>
+                      </div>
                       <div class="te-options-grid">
                         <div class="te-opt-card" data-opt-idx="0">
                           <label class="te-opt-radio">
@@ -781,11 +876,11 @@
   <script src="content-data.js?v=title-1"></script>
   <script src="artwork.js?v=cover-2"></script>
   <script src="artwork-thai-book.js?v=stage-img-1"></script>
-  <script src="stage-map.js?v=clean-1"></script>
+  <script src="stage-map.js?v=cms-v2"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=stage-img-1"></script>
-  <script src="app.js?v=stage-img-1"></script>
+  <script src="auth.js?v=cms-v2"></script>
+  <script src="app.js?v=cms-v2"></script>
 </body>
 </html>

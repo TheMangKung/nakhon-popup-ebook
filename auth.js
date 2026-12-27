@@ -62,17 +62,36 @@
   const teacherLockBtn = document.getElementById("teacher-lock-btn");
   const teacherTableBody = document.getElementById("teacher-table-body");
 
-  // Teacher 2-Tab & Content/Quiz Editor elements
+  // Teacher 2-Tab & Full Book CMS v2 Editor elements
   const teacherTabScores = document.getElementById("teacher-tab-scores");
   const teacherTabEditor = document.getElementById("teacher-tab-editor");
   const teacherPanelScores = document.getElementById("teacher-panel-scores");
   const teacherPanelEditor = document.getElementById("teacher-panel-editor");
+  const teUnsavedBadge = document.getElementById("te-unsaved-badge");
+  const teBookTitle = document.getElementById("te-book-title");
+  const teBookSubtitle = document.getElementById("te-book-subtitle");
+  const teExportJsonBtn = document.getElementById("te-export-json-btn");
+  const teImportJsonBtn = document.getElementById("te-import-json-btn");
+  const teImportJsonFile = document.getElementById("te-import-json-file");
+  const teStageCountLabel = document.getElementById("te-stage-count-label");
+  const teStageSearch = document.getElementById("te-stage-search");
+  const teCategoryFilter = document.getElementById("te-category-filter");
+  const teAddPageBtn = document.getElementById("te-add-page-btn");
+  const teDupPageBtn = document.getElementById("te-dup-page-btn");
   const teStageList = document.getElementById("te-stage-list");
   const teEditedCount = document.getElementById("te-edited-count");
   const teStageBadge = document.getElementById("te-stage-badge");
   const teStageCategory = document.getElementById("te-stage-category");
+  const teMoveUpBtn = document.getElementById("te-move-up-btn");
+  const teMoveDownBtn = document.getElementById("te-move-down-btn");
   const teResetPageBtn = document.getElementById("te-reset-page-btn");
+  const teDeletePageBtn = document.getElementById("te-delete-page-btn");
   const teEditorForm = document.getElementById("te-editor-form");
+  const teCategory = document.getElementById("te-category");
+  const teCategoryDatalist = document.getElementById("te-category-datalist");
+  const teRenameCatBtn = document.getElementById("te-rename-cat-btn");
+  const teSectionLabel = document.getElementById("te-section-label");
+  const tePageType = document.getElementById("te-page-type");
   const teTitle = document.getElementById("te-title");
   const teSubtitle = document.getElementById("te-subtitle");
   const teQuote = document.getElementById("te-quote");
@@ -84,9 +103,14 @@
   const teImgFile = document.getElementById("te-img-file");
   const teImgUploadBtn = document.getElementById("te-img-upload-btn");
   const teImgRemoveBtn = document.getElementById("te-img-remove-btn");
+  const teSceneKey = document.getElementById("te-scene-key");
+  const teMatColor = document.getElementById("te-mat-color");
+  const teMatColorHex = document.getElementById("te-mat-color-hex");
+  const teHotspotsList = document.getElementById("te-hotspots-list");
+  const teAddHotspotBtn = document.getElementById("te-add-hotspot-btn");
+  const teChallengeBtns = Array.from(document.querySelectorAll("[data-te-challenge]"));
+  const teOptCountBtns = Array.from(document.querySelectorAll("[data-te-opt-count]"));
   const teMinigameNote = document.getElementById("te-minigame-note");
-  const teQuizToggleWrap = document.getElementById("te-quiz-toggle-wrap");
-  const teQuizEnabled = document.getElementById("te-quiz-enabled");
   const teQuizFields = document.getElementById("te-quiz-fields");
   const teQuizPrompt = document.getElementById("te-quiz-prompt");
   const teQuizOpts = [0, 1, 2, 3].map((i) => document.getElementById(`te-quiz-opt-${i}`));
@@ -96,6 +120,7 @@
   const teSaveBtn = document.getElementById("te-save-btn");
 
   const cloneObj = (o) => JSON.parse(JSON.stringify(o));
+  const MAX_BOOK_PAGES = 60;
 
   let client = null;
   let currentSession = null;
@@ -106,10 +131,13 @@
   let teacherPasscode = "";
   let teacherRows = [];
   let cloudOverrides = {};
-  let draftOverrides = {};
+  let draftBook = null;
+  let cloudBookSnapshot = "";
   let cloudStageImages = {};
   let draftStageImages = {};
   let selectedStageId = "";
+  let activeChallengeMode = "none";
+  let activeOptCount = 4;
   let activeTeacherTab = "scores";
 
   function setFieldError(input, errEl, message) {
@@ -680,39 +708,179 @@
     }
   }
 
-  function showTeStatus(message, ok = true) {
-    if (!teStatus) return;
-    teStatus.textContent = message;
-    teStatus.classList.toggle("is-ok", ok);
-    teStatus.classList.toggle("is-err", !ok);
-    teStatus.hidden = !message;
+  function getDefaultBook() {
+    return window.BOOK_CONTENT_API?.getDefaultBook?.() || { bookTitle: "", bookSubtitle: "", stages: [] };
   }
 
   function getDefaultStages() {
     return window.BOOK_CONTENT_API?.getDefaultStages?.() || [];
   }
 
-  function getEffectiveStage(stageId, overrides) {
-    const def = getDefaultStages().find((s) => s.id === stageId);
-    if (!def) return null;
-    const ov = overrides?.[stageId];
-    if (!ov || typeof ov !== "object") return cloneObj(def);
-    const merged = cloneObj(def);
-    if (typeof ov.title === "string") merged.title = ov.title;
-    if (typeof ov.subtitle === "string") merged.subtitle = ov.subtitle;
-    if (ov.content && typeof ov.content === "object") {
-      merged.content = {
-        ...merged.content,
-        quote: typeof ov.content.quote === "string" ? ov.content.quote : (merged.content?.quote || ""),
-        body: Array.isArray(ov.content.body) ? ov.content.body.slice() : (merged.content?.body || []),
-        bullets: Array.isArray(ov.content.bullets) ? ov.content.bullets.slice() : (merged.content?.bullets || []),
-        source: typeof ov.content.source === "string" ? ov.content.source : (merged.content?.source || "")
-      };
+  function getDefaultMinigame() {
+    return window.BOOK_CONTENT_API?.getDefaultMinigame?.() || { type: "stir-yaku", title: "มินิเกมกวนข้าวยาคู" };
+  }
+
+  function getSceneCatalog() {
+    return window.BOOK_CONTENT_API?.getSceneCatalog?.() || [{ key: "chedi", label: "วัดพระมหาธาตุวรมหาวิหาร", matColor: "#e6d2a4" }];
+  }
+
+  function populateSceneOptions() {
+    if (!teSceneKey || teSceneKey.options.length > 0) return;
+    getSceneCatalog().forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.key;
+      opt.textContent = item.label;
+      teSceneKey.appendChild(opt);
+    });
+  }
+
+  function normalizeStageForCompare(s) {
+    const c = s?.content || {};
+    const sc = s?.popupSceneConfig || {};
+    const hs = Array.isArray(sc.hotspots)
+      ? sc.hotspots.map((h) => ({ label: String(h?.label || "").trim(), note: String(h?.note || "").trim() })).filter((h) => h.label)
+      : [];
+    const mg = s?.minigame && s.minigame.type === "stir-yaku" ? { type: "stir-yaku" } : null;
+    const quiz = !mg && s?.quiz && typeof s.quiz === "object"
+      ? {
+          prompt: String(s.quiz.prompt || "").trim(),
+          options: Array.isArray(s.quiz.options) ? s.quiz.options.map((o) => String(o || "").trim()) : [],
+          correctIndex: Number.isInteger(s.quiz.correctIndex) ? s.quiz.correctIndex : 0,
+          explain: String(s.quiz.explain || "").trim()
+        }
+      : null;
+    return {
+      id: String(s?.id || "").trim(),
+      title: String(s?.title || "").trim(),
+      subtitle: String(s?.subtitle || "").trim(),
+      category: String(s?.category || s?.chapterGroup || "").trim(),
+      sectionLabel: String(s?.sectionLabel || "").trim(),
+      pageType: s?.pageType === "standard" ? "standard" : "popup3d",
+      content: {
+        quote: String(c.quote || "").trim(),
+        body: (Array.isArray(c.body) ? c.body : []).map((x) => String(x || "").trim()).filter(Boolean),
+        bullets: (Array.isArray(c.bullets) ? c.bullets : []).map((x) => String(x || "").trim()).filter(Boolean),
+        source: String(c.source || "").trim()
+      },
+      popupSceneConfig: {
+        sceneKey: String(sc.sceneKey || "chedi").trim(),
+        theme: { matColor: String(sc.theme?.matColor || "#ebe2cf").toLowerCase() },
+        hotspots: hs
+      },
+      minigame: mg,
+      quiz
+    };
+  }
+
+  function buildV2PayloadFromBook(book) {
+    if (!book || !Array.isArray(book.stages) || !book.stages.length) return {};
+    const def = getDefaultBook();
+    const normDraft = {
+      bookMeta: {
+        bookTitle: String(book.bookTitle || "").trim(),
+        bookSubtitle: String(book.bookSubtitle || "").trim()
+      },
+      stages: book.stages.map(normalizeStageForCompare)
+    };
+    const normDef = {
+      bookMeta: {
+        bookTitle: String(def.bookTitle || "").trim(),
+        bookSubtitle: String(def.bookSubtitle || "").trim()
+      },
+      stages: def.stages.map(normalizeStageForCompare)
+    };
+    if (JSON.stringify(normDraft) === JSON.stringify(normDef)) return {};
+    return { __schema: 2, ...normDraft };
+  }
+
+  function computeBookSnapshot(book, images) {
+    const cleanImgs = {};
+    Object.keys(images || {}).sort().forEach((k) => {
+      if (images[k]) cleanImgs[k] = images[k];
+    });
+    return JSON.stringify({
+      book: {
+        bookTitle: String(book?.bookTitle || "").trim(),
+        bookSubtitle: String(book?.bookSubtitle || "").trim(),
+        stages: (book?.stages || []).map(normalizeStageForCompare)
+      },
+      images: cleanImgs
+    });
+  }
+
+  function hasUnsavedChanges() {
+    if (!teacherPasscode || !draftBook || !cloudBookSnapshot) return false;
+    return computeBookSnapshot(draftBook, draftStageImages) !== cloudBookSnapshot;
+  }
+
+  function updateUnsavedIndicator() {
+    const dirty = hasUnsavedChanges();
+    if (teUnsavedBadge) teUnsavedBadge.hidden = !dirty;
+  }
+
+  function confirmDiscardIfDirty() {
+    if (!hasUnsavedChanges()) return true;
+    return window.confirm("มีการแก้ไขที่ยังไม่บันทึกขึ้นระบบ ต้องการปิดโดยไม่บันทึกใช่ไหม?");
+  }
+
+  function initDraftFromCurrentCloud() {
+    const current = window.BOOK_CONTENT_API?.getCurrentBook?.() || getDefaultBook();
+    draftBook = {
+      bookTitle: current.bookTitle || "",
+      bookSubtitle: current.bookSubtitle || "",
+      stages: cloneObj(current.stages || []).map(normalizeStageForCompare)
+    };
+    draftStageImages = { ...cloudStageImages };
+    cloudBookSnapshot = computeBookSnapshot(draftBook, draftStageImages);
+    if (teBookTitle) teBookTitle.value = draftBook.bookTitle;
+    if (teBookSubtitle) teBookSubtitle.value = draftBook.bookSubtitle;
+    updateUnsavedIndicator();
+  }
+
+  function getSelectedStageIndex() {
+    if (!draftBook?.stages?.length) return -1;
+    return draftBook.stages.findIndex((s) => s.id === selectedStageId);
+  }
+
+  function getSelectedStage() {
+    const idx = getSelectedStageIndex();
+    return idx >= 0 ? draftBook.stages[idx] : null;
+  }
+
+  function isStageModifiedFromDefault(stage) {
+    const def = getDefaultStages().find((s) => s.id === stage.id);
+    if (!def) return true;
+    return JSON.stringify(normalizeStageForCompare(stage)) !== JSON.stringify(normalizeStageForCompare(def));
+  }
+
+  function updateStageImagePreview() {
+    const dataUrl = selectedStageId ? (draftStageImages[selectedStageId] || "") : "";
+    if (teImgPreview && teImgEmpty) {
+      if (dataUrl) {
+        teImgPreview.src = dataUrl;
+        teImgPreview.hidden = false;
+        teImgEmpty.hidden = true;
+      } else {
+        teImgPreview.removeAttribute("src");
+        teImgPreview.hidden = true;
+        teImgEmpty.hidden = false;
+      }
     }
-    if (!def.minigame && Object.prototype.hasOwnProperty.call(ov, "quiz")) {
-      merged.quiz = ov.quiz === null ? null : cloneObj(ov.quiz);
+    if (teImgRemoveBtn) teImgRemoveBtn.disabled = !dataUrl;
+    if (teResetPageBtn && selectedStageId) {
+      const defExists = getDefaultStages().some((s) => s.id === selectedStageId);
+      const st = getSelectedStage();
+      const dirty = Boolean(st && (isStageModifiedFromDefault(st) || draftStageImages[selectedStageId] || cloudStageImages[selectedStageId]));
+      teResetPageBtn.disabled = !defExists || !dirty;
     }
-    return merged;
+  }
+
+  function showTeStatus(message, ok = true) {
+    if (!teStatus) return;
+    teStatus.textContent = message;
+    teStatus.classList.toggle("is-ok", ok);
+    teStatus.classList.toggle("is-err", !ok);
+    teStatus.hidden = !message;
   }
 
   function normalizeLines(text) {
@@ -722,67 +890,168 @@
       .filter(Boolean);
   }
 
-  function normalizeStageQuiz(q) {
-    if (!q || typeof q !== "object") return null;
-    return {
-      prompt: String(q.prompt || "").trim(),
-      options: Array.isArray(q.options) ? [0, 1, 2, 3].map((i) => String(q.options[i] || "").trim()) : ["", "", "", ""],
-      correctIndex: Number.isInteger(q.correctIndex) ? q.correctIndex : 0,
-      explain: String(q.explain || "").trim()
-    };
+  function refreshCategoryOptions() {
+    const cats = [];
+    const seen = new Set();
+    (draftBook?.stages || []).forEach((s) => {
+      const c = String(s.category || "").trim();
+      if (c && !seen.has(c)) {
+        seen.add(c);
+        cats.push(c);
+      }
+    });
+    if (teCategoryDatalist) {
+      teCategoryDatalist.replaceChildren();
+      cats.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        teCategoryDatalist.appendChild(opt);
+      });
+    }
+    if (teCategoryFilter) {
+      const prev = teCategoryFilter.value;
+      teCategoryFilter.replaceChildren();
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = "ทุกหมวดหมู่";
+      teCategoryFilter.appendChild(allOpt);
+      cats.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        teCategoryFilter.appendChild(opt);
+      });
+      if (cats.includes(prev)) teCategoryFilter.value = prev;
+    }
+  }
+
+  function renderHotspotsEditor(hotspots) {
+    if (!teHotspotsList) return;
+    teHotspotsList.replaceChildren();
+    const list = Array.isArray(hotspots) ? hotspots : [];
+    if (!list.length) {
+      const empty = document.createElement("p");
+      empty.className = "te-hotspot-empty";
+      empty.textContent = "ยังไม่มีจุดเกร็ดความรู้ — กด \"+ เพิ่มจุดเกร็ดความรู้\" ได้เลย";
+      teHotspotsList.appendChild(empty);
+      return;
+    }
+    list.forEach((spot, idx) => {
+      const row = document.createElement("div");
+      row.className = "te-hotspot-row";
+      const labelInput = document.createElement("input");
+      labelInput.type = "text";
+      labelInput.placeholder = "ชื่อจุด (เช่น พระบรมธาตุเจดีย์)";
+      labelInput.value = spot.label || "";
+      labelInput.dataset.hsField = "label";
+      const noteInput = document.createElement("input");
+      noteInput.type = "text";
+      noteInput.placeholder = "คำอธิบายสั้น ๆ เมื่อคลิก";
+      noteInput.value = spot.note || "";
+      noteInput.dataset.hsField = "note";
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "pill-btn danger small te-hotspot-del";
+      delBtn.textContent = "ลบ";
+      delBtn.addEventListener("click", () => {
+        row.remove();
+        if (!teHotspotsList.querySelector(".te-hotspot-row")) {
+          renderHotspotsEditor([]);
+        }
+        captureCurrentFormIntoDraft();
+        updateUnsavedIndicator();
+      });
+      [labelInput, noteInput].forEach((inp) => {
+        inp.addEventListener("input", () => {
+          captureCurrentFormIntoDraft();
+          updateUnsavedIndicator();
+        });
+      });
+      row.append(labelInput, noteInput, delBtn);
+      teHotspotsList.appendChild(row);
+    });
+    if (!list[0]) return;
+  }
+
+  function readHotspotsFromDom() {
+    if (!teHotspotsList) return [];
+    const out = [];
+    teHotspotsList.querySelectorAll(".te-hotspot-row").forEach((row) => {
+      const label = String(row.querySelector('[data-hs-field="label"]')?.value || "").trim();
+      const note = String(row.querySelector('[data-hs-field="note"]')?.value || "").trim();
+      if (label || note) out.push({ label, note });
+    });
+    return out;
+  }
+
+  function applyChallengeModeUI(mode) {
+    activeChallengeMode = ["none", "quiz", "minigame"].includes(mode) ? mode : "none";
+    teChallengeBtns.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.teChallenge === activeChallengeMode));
+    });
+    if (teMinigameNote) teMinigameNote.hidden = activeChallengeMode !== "minigame";
+    if (teQuizFields) teQuizFields.hidden = activeChallengeMode !== "quiz";
+  }
+
+  function applyQuizOptCountUI(count) {
+    activeOptCount = Math.max(2, Math.min(4, Number(count) || 4));
+    teOptCountBtns.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.teOptCount) === activeOptCount));
+    });
+    teEditorForm?.querySelectorAll(".te-opt-card").forEach((card) => {
+      const idx = Number(card.dataset.optIdx);
+      card.hidden = idx >= activeOptCount;
+    });
+    const checked = teEditorForm?.querySelector('input[name="te-correct-index"]:checked');
+    if (checked && Number(checked.value) >= activeOptCount) {
+      const first = teEditorForm.querySelector('input[name="te-correct-index"][value="0"]');
+      if (first) first.checked = true;
+    }
+    updateCorrectChoiceHighlight();
   }
 
   function captureCurrentFormIntoDraft() {
-    if (!selectedStageId || !teEditorForm) return;
-    const def = getDefaultStages().find((s) => s.id === selectedStageId);
-    if (!def) return;
+    if (!draftBook) return;
+    if (teBookTitle) draftBook.bookTitle = String(teBookTitle.value || "").trim();
+    if (teBookSubtitle) draftBook.bookSubtitle = String(teBookSubtitle.value || "").trim();
 
-    const title = String(teTitle?.value || "").trim();
-    const subtitle = String(teSubtitle?.value || "").trim();
-    const quote = String(teQuote?.value || "").trim();
-    const body = normalizeLines(teBody?.value || "");
-    const bullets = normalizeLines(teBullets?.value || "");
-    const source = String(teSource?.value || "").trim();
+    const st = getSelectedStage();
+    if (!st || !teEditorForm) return;
 
-    const candidate = {
-      title,
-      subtitle,
-      content: { quote, body, bullets, source }
+    st.category = String(teCategory?.value || "").trim();
+    st.sectionLabel = String(teSectionLabel?.value || "").trim();
+    st.pageType = tePageType?.value === "standard" ? "standard" : "popup3d";
+    st.title = String(teTitle?.value || "").trim();
+    st.subtitle = String(teSubtitle?.value || "").trim();
+    st.content = {
+      quote: String(teQuote?.value || "").trim(),
+      body: normalizeLines(teBody?.value || ""),
+      bullets: normalizeLines(teBullets?.value || ""),
+      source: String(teSource?.value || "").trim()
+    };
+    st.popupSceneConfig = {
+      sceneKey: String(teSceneKey?.value || "chedi"),
+      theme: { matColor: String(teMatColor?.value || "#ebe2cf").toLowerCase() },
+      hotspots: readHotspotsFromDom()
     };
 
-    if (!def.minigame) {
-      const enabled = Boolean(teQuizEnabled?.checked);
-      if (enabled) {
-        const checkedRadio = teEditorForm.querySelector('input[name="te-correct-index"]:checked');
-        candidate.quiz = {
-          prompt: String(teQuizPrompt?.value || "").trim(),
-          options: teQuizOpts.map((el) => String(el?.value || "").trim()),
-          correctIndex: checkedRadio ? Number(checkedRadio.value) : 0,
-          explain: String(teQuizExplain?.value || "").trim()
-        };
-      } else {
-        candidate.quiz = null;
-      }
-    }
-
-    const defNorm = {
-      title: String(def.title || "").trim(),
-      subtitle: String(def.subtitle || "").trim(),
-      content: {
-        quote: String(def.content?.quote || "").trim(),
-        body: (def.content?.body || []).map((x) => String(x).trim()).filter(Boolean),
-        bullets: (def.content?.bullets || []).map((x) => String(x).trim()).filter(Boolean),
-        source: String(def.content?.source || "").trim()
-      }
-    };
-    if (!def.minigame) {
-      defNorm.quiz = normalizeStageQuiz(def.quiz);
-    }
-
-    if (JSON.stringify(candidate) === JSON.stringify(defNorm)) {
-      delete draftOverrides[selectedStageId];
+    if (activeChallengeMode === "minigame") {
+      st.minigame = { type: "stir-yaku" };
+      st.quiz = null;
+    } else if (activeChallengeMode === "quiz") {
+      const checkedRadio = teEditorForm.querySelector('input[name="te-correct-index"]:checked');
+      const opts = teQuizOpts.slice(0, activeOptCount).map((el) => String(el?.value || "").trim());
+      const cIdx = checkedRadio ? Math.min(activeOptCount - 1, Math.max(0, Number(checkedRadio.value))) : 0;
+      st.minigame = null;
+      st.quiz = {
+        prompt: String(teQuizPrompt?.value || "").trim(),
+        options: opts,
+        correctIndex: cIdx,
+        explain: String(teQuizExplain?.value || "").trim()
+      };
     } else {
-      draftOverrides[selectedStageId] = candidate;
+      st.minigame = null;
+      st.quiz = null;
     }
   }
 
@@ -796,44 +1065,57 @@
   }
 
   function renderEditorStageList() {
-    if (!teStageList) return;
-    const defaults = getDefaultStages();
-    const editedSet = new Set([...Object.keys(draftOverrides), ...Object.keys(draftStageImages)]);
-    if (teEditedCount) {
-      teEditedCount.textContent = editedSet.size ? `แก้ไข ${editedSet.size} หน้า` : "ค่าเริ่มต้น";
-    }
+    if (!teStageList || !draftBook) return;
+    refreshCategoryOptions();
+    const stages = draftBook.stages;
+    const defaultIds = new Set(getDefaultStages().map((s) => s.id));
+    const editedCount = stages.filter((s) => isStageModifiedFromDefault(s) || Boolean(draftStageImages[s.id])).length;
+    if (teStageCountLabel) teStageCountLabel.textContent = `รายการหน้า (${stages.length} หน้า)`;
+    if (teEditedCount) teEditedCount.textContent = editedCount ? `ปรับแล้ว ${editedCount} หน้า` : "ค่าเริ่มต้น";
+
+    const q = String(teStageSearch?.value || "").trim().toLowerCase();
+    const catFilter = String(teCategoryFilter?.value || "").trim();
+
     teStageList.replaceChildren();
-    defaults.forEach((def) => {
-      const eff = getEffectiveStage(def.id, draftOverrides) || def;
-      const isEdited = Boolean(draftOverrides[def.id]);
-      const hasCustomImg = Boolean(draftStageImages[def.id]);
+    let shown = 0;
+    stages.forEach((st, idx) => {
+      if (catFilter && st.category !== catFilter) return;
+      if (q) {
+        const hay = `${idx + 1} ${st.title} ${st.subtitle} ${st.category}`.toLowerCase();
+        if (!hay.includes(q)) return;
+      }
+      shown++;
+      const isCustom = !defaultIds.has(st.id);
+      const isEdited = !isCustom && isStageModifiedFromDefault(st);
+      const hasCustomImg = Boolean(draftStageImages[st.id]);
+
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "te-stage-btn" + (def.id === selectedStageId ? " is-selected" : "");
+      btn.className = "te-stage-btn" + (st.id === selectedStageId ? " is-selected" : "");
       btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", String(def.id === selectedStageId));
+      btn.setAttribute("aria-selected", String(st.id === selectedStageId));
 
       const top = document.createElement("div");
       top.className = "te-stage-btn-top";
       const num = document.createElement("span");
       num.className = "te-stage-num";
-      num.textContent = String(def.number).padStart(2, "0");
+      num.textContent = String(idx + 1).padStart(2, "0");
       const title = document.createElement("span");
       title.className = "te-stage-title";
-      title.textContent = eff.title || def.title;
+      title.textContent = st.title || `(ยังไม่ตั้งชื่อหน้า ${idx + 1})`;
       top.append(num, title);
 
       const tags = document.createElement("div");
       tags.className = "te-stage-tags";
-      if (def.minigame) {
+      if (st.minigame) {
         const tg = document.createElement("span");
         tg.className = "te-tag is-mg";
         tg.textContent = "มินิเกม";
         tags.appendChild(tg);
-      } else if (eff.quiz) {
+      } else if (st.quiz) {
         const tg = document.createElement("span");
         tg.className = "te-tag is-quiz";
-        tg.textContent = "ควิซ";
+        tg.textContent = `ควิซ ${st.quiz.options.length} ข้อ`;
         tags.appendChild(tg);
       }
       if (hasCustomImg) {
@@ -842,7 +1124,12 @@
         tg.textContent = "มีรูปใหม่";
         tags.appendChild(tg);
       }
-      if (isEdited) {
+      if (isCustom) {
+        const tg = document.createElement("span");
+        tg.className = "te-tag is-custom";
+        tg.textContent = "หน้าใหม่";
+        tags.appendChild(tg);
+      } else if (isEdited) {
         const tg = document.createElement("span");
         tg.className = "te-tag is-edited";
         tg.textContent = "แก้ไขแล้ว";
@@ -851,48 +1138,78 @@
 
       btn.append(top);
       if (tags.childElementCount) btn.append(tags);
-      btn.addEventListener("click", () => selectEditorStage(def.id));
+      btn.addEventListener("click", () => selectEditorStage(st.id));
       teStageList.appendChild(btn);
     });
+
+    if (!shown) {
+      const empty = document.createElement("div");
+      empty.className = "te-stage-empty";
+      empty.textContent = "ไม่พบหน้าที่ตรงกับตัวกรอง";
+      teStageList.appendChild(empty);
+    }
+
+    const curIdx = getSelectedStageIndex();
+    if (teMoveUpBtn) teMoveUpBtn.disabled = curIdx <= 0;
+    if (teMoveDownBtn) teMoveDownBtn.disabled = curIdx < 0 || curIdx >= stages.length - 1;
+    if (teDeletePageBtn) teDeletePageBtn.disabled = stages.length <= 1;
+    if (teAddPageBtn) teAddPageBtn.disabled = stages.length >= MAX_BOOK_PAGES;
+    if (teDupPageBtn) teDupPageBtn.disabled = stages.length >= MAX_BOOK_PAGES || curIdx < 0;
   }
 
   function loadEditorFormForStage(stageId) {
-    const def = getDefaultStages().find((s) => s.id === stageId);
-    const eff = getEffectiveStage(stageId, draftOverrides);
-    if (!def || !eff) return;
+    populateSceneOptions();
+    const idx = draftBook?.stages?.findIndex((s) => s.id === stageId) ?? -1;
+    if (idx < 0) return;
+    const st = draftBook.stages[idx];
 
-    if (teStageBadge) teStageBadge.textContent = `หน้า ${def.number}`;
-    if (teStageCategory) teStageCategory.textContent = def.category || def.chapterGroup || "";
+    if (teStageBadge) teStageBadge.textContent = `หน้า ${idx + 1} / ${draftBook.stages.length}`;
+    if (teStageCategory) teStageCategory.textContent = st.category || "";
     updateStageImagePreview();
 
-    if (teTitle) teTitle.value = eff.title || "";
-    if (teSubtitle) teSubtitle.value = eff.subtitle || "";
-    if (teQuote) teQuote.value = eff.content?.quote || "";
-    if (teBody) teBody.value = (eff.content?.body || []).join("\n");
-    if (teBullets) teBullets.value = (eff.content?.bullets || []).join("\n");
-    if (teSource) teSource.value = eff.content?.source || "";
+    if (teCategory) teCategory.value = st.category || "";
+    if (teSectionLabel) teSectionLabel.value = st.sectionLabel || "";
+    if (tePageType) tePageType.value = st.pageType === "standard" ? "standard" : "popup3d";
+    if (teTitle) teTitle.value = st.title || "";
+    if (teSubtitle) teSubtitle.value = st.subtitle || "";
+    if (teQuote) teQuote.value = st.content?.quote || "";
+    if (teBody) teBody.value = (st.content?.body || []).join("\n");
+    if (teBullets) teBullets.value = (st.content?.bullets || []).join("\n");
+    if (teSource) teSource.value = st.content?.source || "";
 
-    const isMg = Boolean(def.minigame);
-    if (teMinigameNote) teMinigameNote.hidden = !isMg;
-    if (teQuizToggleWrap) teQuizToggleWrap.hidden = isMg;
+    const sc = st.popupSceneConfig || {};
+    if (teSceneKey) teSceneKey.value = sc.sceneKey || "chedi";
+    const matHex = /^#[0-9a-f]{6}$/i.test(sc.theme?.matColor || "") ? sc.theme.matColor.toLowerCase() : "#ebe2cf";
+    if (teMatColor) teMatColor.value = matHex;
+    if (teMatColorHex) teMatColorHex.textContent = matHex;
+    renderHotspotsEditor(sc.hotspots || []);
 
-    if (isMg) {
-      if (teQuizFields) teQuizFields.hidden = true;
-    } else {
-      const hasQuiz = Boolean(eff.quiz);
-      if (teQuizEnabled) teQuizEnabled.checked = hasQuiz;
-      if (teQuizFields) teQuizFields.hidden = !hasQuiz;
-      const q = hasQuiz ? eff.quiz : { prompt: "", options: ["", "", "", ""], correctIndex: 0, explain: "" };
+    if (st.minigame) {
+      applyChallengeModeUI("minigame");
+      applyQuizOptCountUI(4);
+    } else if (st.quiz) {
+      applyChallengeModeUI("quiz");
+      const q = st.quiz;
+      const optLen = Array.isArray(q.options) ? Math.max(2, Math.min(4, q.options.length)) : 4;
       if (teQuizPrompt) teQuizPrompt.value = q.prompt || "";
       teQuizOpts.forEach((input, i) => {
         if (input) input.value = Array.isArray(q.options) ? (q.options[i] || "") : "";
       });
-      const idx = Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0;
-      const radio = teEditorForm?.querySelector(`input[name="te-correct-index"][value="${idx}"]`);
+      const cIdx = Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < optLen ? q.correctIndex : 0;
+      const radio = teEditorForm?.querySelector(`input[name="te-correct-index"][value="${cIdx}"]`);
       if (radio) radio.checked = true;
       if (teQuizExplain) teQuizExplain.value = q.explain || "";
-      updateCorrectChoiceHighlight();
+      applyQuizOptCountUI(optLen);
+    } else {
+      applyChallengeModeUI("none");
+      if (teQuizPrompt) teQuizPrompt.value = "";
+      teQuizOpts.forEach((input) => { if (input) input.value = ""; });
+      if (teQuizExplain) teQuizExplain.value = "";
+      const first = teEditorForm?.querySelector('input[name="te-correct-index"][value="0"]');
+      if (first) first.checked = true;
+      applyQuizOptCountUI(4);
     }
+    updateUnsavedIndicator();
   }
 
   function selectEditorStage(stageId, savePrev = true) {
@@ -912,35 +1229,230 @@
     if (teacherPanelEditor) teacherPanelEditor.hidden = !isEditor;
 
     if (isEditor) {
-      const defaults = getDefaultStages();
-      if (!selectedStageId && defaults.length) selectedStageId = defaults[0].id;
+      if (!draftBook) initDraftFromCurrentCloud();
+      if ((!selectedStageId || getSelectedStageIndex() < 0) && draftBook.stages.length) {
+        selectedStageId = draftBook.stages[0].id;
+      }
       renderEditorStageList();
       if (selectedStageId) loadEditorFormForStage(selectedStageId);
     }
   }
 
-  function validateOverrides(overrides) {
-    const defaults = getDefaultStages();
-    for (const def of defaults) {
-      const ov = overrides[def.id];
-      if (!ov) continue;
-      if (!String(ov.title || "").trim()) {
-        return { stageId: def.id, msg: `หน้า ${def.number}: กรุณากรอกชื่อเรื่อง` };
+  function makeUniqueStageId() {
+    return `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function handleAddPage() {
+    if (!draftBook) return;
+    if (draftBook.stages.length >= MAX_BOOK_PAGES) {
+      showTeStatus(`เพิ่มได้สูงสุด ${MAX_BOOK_PAGES} หน้า`, false);
+      return;
+    }
+    captureCurrentFormIntoDraft();
+    const curIdx = getSelectedStageIndex();
+    const cur = curIdx >= 0 ? draftBook.stages[curIdx] : draftBook.stages[draftBook.stages.length - 1];
+    const insertAt = curIdx >= 0 ? curIdx + 1 : draftBook.stages.length;
+    const newStage = normalizeStageForCompare({
+      id: makeUniqueStageId(),
+      title: `หน้าใหม่ ${draftBook.stages.length + 1}`,
+      subtitle: "",
+      category: cur?.category || "ส่วนนำ",
+      sectionLabel: "",
+      pageType: "popup3d",
+      content: { quote: "", body: [], bullets: [], source: "" },
+      popupSceneConfig: {
+        sceneKey: cur?.popupSceneConfig?.sceneKey || "chedi",
+        theme: { matColor: cur?.popupSceneConfig?.theme?.matColor || "#ebe2cf" },
+        hotspots: []
+      },
+      minigame: null,
+      quiz: null
+    });
+    draftBook.stages.splice(insertAt, 0, newStage);
+    selectedStageId = newStage.id;
+    renderEditorStageList();
+    loadEditorFormForStage(newStage.id);
+    showTeStatus(`เพิ่มหน้าใหม่ที่ตำแหน่งหน้า ${insertAt + 1} แล้ว กด "บันทึกขึ้นระบบ" เมื่อแก้ไขเสร็จ`, true);
+    teTitle?.focus({ preventScroll: true });
+  }
+
+  function handleDuplicatePage() {
+    if (!draftBook) return;
+    if (draftBook.stages.length >= MAX_BOOK_PAGES) {
+      showTeStatus(`เพิ่มได้สูงสุด ${MAX_BOOK_PAGES} หน้า`, false);
+      return;
+    }
+    captureCurrentFormIntoDraft();
+    const curIdx = getSelectedStageIndex();
+    if (curIdx < 0) return;
+    const orig = draftBook.stages[curIdx];
+    const copy = cloneObj(orig);
+    copy.id = makeUniqueStageId();
+    copy.title = `${orig.title || "หน้า"} (สำเนา)`;
+    if (draftStageImages[orig.id]) {
+      draftStageImages[copy.id] = draftStageImages[orig.id];
+    }
+    draftBook.stages.splice(curIdx + 1, 0, copy);
+    selectedStageId = copy.id;
+    renderEditorStageList();
+    loadEditorFormForStage(copy.id);
+    showTeStatus(`คัดลอกหน้าไปยังตำแหน่งหน้า ${curIdx + 2} แล้ว`, true);
+  }
+
+  function handleMovePage(delta) {
+    if (!draftBook) return;
+    captureCurrentFormIntoDraft();
+    const idx = getSelectedStageIndex();
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= draftBook.stages.length) return;
+    const [moved] = draftBook.stages.splice(idx, 1);
+    draftBook.stages.splice(target, 0, moved);
+    renderEditorStageList();
+    loadEditorFormForStage(moved.id);
+    showTeStatus(`ย้ายหน้าไปลำดับที่ ${target + 1} แล้ว กด "บันทึกขึ้นระบบ" เพื่ออัปเดต`, true);
+  }
+
+  function handleDeletePage() {
+    if (!draftBook || draftBook.stages.length <= 1) {
+      showTeStatus("ต้องมีอย่างน้อย 1 หน้าในหนังสือ", false);
+      return;
+    }
+    captureCurrentFormIntoDraft();
+    const idx = getSelectedStageIndex();
+    if (idx < 0) return;
+    const st = draftBook.stages[idx];
+    if (!window.confirm(`ลบหน้า ${idx + 1} "${st.title || "(ไม่มีชื่อ)"}" ออกจากแบบร่างใช่ไหม?`)) return;
+    draftBook.stages.splice(idx, 1);
+    delete draftStageImages[st.id];
+    const nextIdx = Math.min(idx, draftBook.stages.length - 1);
+    selectedStageId = draftBook.stages[nextIdx].id;
+    renderEditorStageList();
+    loadEditorFormForStage(selectedStageId);
+    showTeStatus(`ลบหน้าแล้ว (เหลือ ${draftBook.stages.length} หน้า) กด "บันทึกขึ้นระบบ" เพื่อยืนยัน`, true);
+  }
+
+  function handleRenameCategoryBulk() {
+    if (!draftBook) return;
+    captureCurrentFormIntoDraft();
+    const oldCat = String(teCategory?.value || "").trim();
+    if (!oldCat) {
+      showTeStatus("กรุณากรอกชื่อหมวดหมู่ก่อนเปลี่ยนชื่อ", false);
+      return;
+    }
+    const nextCatRaw = window.prompt(`เปลี่ยนชื่อหมวด "${oldCat}" ในทุกหน้าเป็น:`, oldCat);
+    if (nextCatRaw === null) return;
+    const nextCat = nextCatRaw.trim();
+    if (!nextCat || nextCat === oldCat) return;
+    let count = 0;
+    draftBook.stages.forEach((s) => {
+      if (s.category === oldCat) {
+        s.category = nextCat;
+        count++;
       }
-      if (!def.minigame && ov.quiz !== null && ov.quiz !== undefined) {
-        if (!String(ov.quiz.prompt || "").trim()) {
-          return { stageId: def.id, msg: `หน้า ${def.number}: กรุณากรอกคำถามควิซ หรือปิดสวิตช์ควิซ` };
+    });
+    if (teCategory) teCategory.value = nextCat;
+    if (teStageCategory) teStageCategory.textContent = nextCat;
+    renderEditorStageList();
+    updateUnsavedIndicator();
+    showTeStatus(`เปลี่ยนชื่อหมวด "${oldCat}" เป็น "${nextCat}" แล้ว ${count} หน้า`, true);
+  }
+
+  function validateDraftBook(book) {
+    if (!book || !String(book.bookTitle || "").trim()) {
+      return { stageId: "", msg: "กรุณากรอกชื่อหนังสือในกล่องตั้งค่าด้านบน" };
+    }
+    if (!Array.isArray(book.stages) || !book.stages.length) {
+      return { stageId: "", msg: "หนังสือต้องมีอย่างน้อย 1 หน้า" };
+    }
+    for (let i = 0; i < book.stages.length; i++) {
+      const s = book.stages[i];
+      if (!String(s.category || "").trim()) {
+        return { stageId: s.id, msg: `หน้า ${i + 1}: กรุณากรอกชื่อหมวดหมู่ด้านบน` };
+      }
+      if (!String(s.title || "").trim()) {
+        return { stageId: s.id, msg: `หน้า ${i + 1}: กรุณากรอกชื่อเรื่อง` };
+      }
+      if (!s.minigame && s.quiz) {
+        if (!String(s.quiz.prompt || "").trim()) {
+          return { stageId: s.id, msg: `หน้า ${i + 1}: กรุณากรอกคำถามควิซ หรือเลือก "ไม่มีกิจกรรม"` };
         }
-        const opts = Array.isArray(ov.quiz.options) ? ov.quiz.options : [];
-        if (opts.length !== 4 || opts.some((o) => !String(o || "").trim())) {
-          return { stageId: def.id, msg: `หน้า ${def.number}: กรุณากรอกตัวเลือก ก–ง ให้ครบทั้ง 4 ข้อ` };
+        const opts = Array.isArray(s.quiz.options) ? s.quiz.options : [];
+        if (opts.length < 2 || opts.length > 4 || opts.some((o) => !String(o || "").trim())) {
+          return { stageId: s.id, msg: `หน้า ${i + 1}: กรุณากรอกตัวเลือกควิซให้ครบทั้ง ${opts.length} ข้อ` };
         }
-        if (!Number.isInteger(ov.quiz.correctIndex) || ov.quiz.correctIndex < 0 || ov.quiz.correctIndex > 3) {
-          return { stageId: def.id, msg: `หน้า ${def.number}: กรุณาเลือกคำตอบที่ถูกต้อง` };
+        if (!Number.isInteger(s.quiz.correctIndex) || s.quiz.correctIndex < 0 || s.quiz.correctIndex >= opts.length) {
+          return { stageId: s.id, msg: `หน้า ${i + 1}: กรุณาเลือกคำตอบที่ถูกต้อง` };
         }
       }
     }
     return null;
+  }
+
+  function exportBookJsonBackup() {
+    if (!draftBook) return;
+    captureCurrentFormIntoDraft();
+    const payload = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      bookOverrides: buildV2PayloadFromBook(draftBook),
+      stageImages: draftStageImages
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `nakhon-ebook-backup-${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showTeStatus("ดาวน์โหลดไฟล์สำรอง JSON เรียบร้อยแล้ว", true);
+  }
+
+  async function importBookJsonBackup(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const ov = parsed?.bookOverrides;
+      let nextBook;
+      if (ov && ov.__schema === 2 && Array.isArray(ov.stages) && ov.stages.length >= 1 && ov.stages.length <= MAX_BOOK_PAGES) {
+        nextBook = {
+          bookTitle: String(ov.bookMeta?.bookTitle || getDefaultBook().bookTitle).trim(),
+          bookSubtitle: String(ov.bookMeta?.bookSubtitle ?? getDefaultBook().bookSubtitle).trim(),
+          stages: ov.stages.map(normalizeStageForCompare)
+        };
+      } else if (ov && typeof ov === "object" && Object.keys(ov).length === 0) {
+        const def = getDefaultBook();
+        nextBook = {
+          bookTitle: def.bookTitle,
+          bookSubtitle: def.bookSubtitle,
+          stages: def.stages.map(normalizeStageForCompare)
+        };
+      } else {
+        throw new Error("โครงสร้างไฟล์ JSON ไม่ถูกต้อง (ต้องเป็นไฟล์สำรองเวอร์ชัน 2)");
+      }
+      const nextImgs = {};
+      if (parsed?.stageImages && typeof parsed.stageImages === "object") {
+        Object.entries(parsed.stageImages).forEach(([k, v]) => {
+          if (typeof v === "string" && v.startsWith("data:image/") && v.length <= 450000) {
+            nextImgs[k] = v;
+          }
+        });
+      }
+      draftBook = nextBook;
+      draftStageImages = nextImgs;
+      if (teBookTitle) teBookTitle.value = draftBook.bookTitle;
+      if (teBookSubtitle) teBookSubtitle.value = draftBook.bookSubtitle;
+      selectedStageId = draftBook.stages[0]?.id || "";
+      renderEditorStageList();
+      if (selectedStageId) loadEditorFormForStage(selectedStageId);
+      updateUnsavedIndicator();
+      showTeStatus(`นำเข้าไฟล์สำรองแล้ว (${draftBook.stages.length} หน้า) กรุณาตรวจสอบและกด "บันทึกขึ้นระบบ"`, true);
+    } catch (err) {
+      showTeStatus(`นำเข้าไฟล์ไม่สำเร็จ: ${String(err?.message || err)}`, false);
+    }
   }
 
   async function persistOverridesToCloud(nextOverrides, successMessage) {
@@ -948,9 +1460,6 @@
       showTeStatus("กรุณาเข้าสู่ระบบหน้าครูใหม่อีกครั้ง", false);
       return false;
     }
-    if (teSaveBtn) teSaveBtn.disabled = true;
-    if (teResetPageBtn) teResetPageBtn.disabled = true;
-    if (teResetAllBtn) teResetAllBtn.disabled = true;
     try {
       const { data, error } = await client.rpc("save_book_content_overrides", {
         input_passcode: teacherPasscode,
@@ -959,13 +1468,10 @@
       if (error) throw error;
       const saved = Array.isArray(data) ? data[0]?.stage_overrides : data?.stage_overrides;
       cloudOverrides = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : cloneObj(nextOverrides);
-      draftOverrides = cloneObj(cloudOverrides);
       window.BOOK_CONTENT_API?.applyOverrides(cloudOverrides);
       renderTeacherStats(teacherRows);
       renderTeacherTable();
-      renderEditorStageList();
-      if (selectedStageId) loadEditorFormForStage(selectedStageId);
-      showTeStatus(successMessage, true);
+      if (successMessage) showTeStatus(successMessage, true);
       return true;
     } catch (err) {
       const msg = String(err?.message || err);
@@ -973,10 +1479,6 @@
         ? "รหัสผ่านครูไม่ถูกต้อง กรุณาล็อกออกแล้วเข้าใหม่"
         : `บันทึกไม่สำเร็จ: ${msg}`, false);
       return false;
-    } finally {
-      if (teSaveBtn) teSaveBtn.disabled = false;
-      if (teResetAllBtn) teResetAllBtn.disabled = false;
-      updateStageImagePreview();
     }
   }
 
@@ -992,9 +1494,7 @@
         p_stage_id: id,
         p_image_data: payload
       });
-      if (error) {
-        return { ok: false, error };
-      }
+      if (error) return { ok: false, error };
       if (payload) cloudStageImages[id] = payload;
       else delete cloudStageImages[id];
     }
@@ -1003,33 +1503,38 @@
     return { ok: true, count: changed.length };
   }
 
+  function setEditorBusy(busy) {
+    [teSaveBtn, teResetPageBtn, teResetAllBtn, teAddPageBtn, teDupPageBtn, teDeletePageBtn, teMoveUpBtn, teMoveDownBtn].forEach((b) => {
+      if (b) b.disabled = busy;
+    });
+  }
+
   async function handleEditorSave(e) {
     e.preventDefault();
+    if (!draftBook) return;
     captureCurrentFormIntoDraft();
-    const invalid = validateOverrides(draftOverrides);
+    const invalid = validateDraftBook(draftBook);
     if (invalid) {
-      selectEditorStage(invalid.stageId, false);
+      if (invalid.stageId) selectEditorStage(invalid.stageId, false);
       showTeStatus(invalid.msg, false);
       return;
     }
-
     if (!client || !teacherPasscode) {
       showTeStatus("กรุณาเข้าสู่ระบบหน้าครูใหม่อีกครั้ง", false);
       return;
     }
 
-    const overridesChanged = JSON.stringify(draftOverrides) !== JSON.stringify(cloudOverrides);
+    const v2Payload = buildV2PayloadFromBook(draftBook);
+    const overridesChanged = JSON.stringify(v2Payload) !== JSON.stringify(cloudOverrides);
     const imagesDiffCount = [...new Set([...Object.keys(cloudStageImages), ...Object.keys(draftStageImages)])]
       .filter((id) => (cloudStageImages[id] || "") !== (draftStageImages[id] || "")).length;
 
-    if (teSaveBtn) teSaveBtn.disabled = true;
-    if (teResetPageBtn) teResetPageBtn.disabled = true;
-    if (teResetAllBtn) teResetAllBtn.disabled = true;
+    setEditorBusy(true);
     try {
       if (overridesChanged || !imagesDiffCount) {
         const ok = await persistOverridesToCloud(
-          draftOverrides,
-          imagesDiffCount ? "กำลังบันทึกรูปภาพขึ้นระบบ..." : "บันทึกเนื้อหาและควิซขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที"
+          v2Payload,
+          imagesDiffCount ? "กำลังบันทึกรูปภาพขึ้นระบบ..." : ""
         );
         if (!ok) return;
       }
@@ -1045,52 +1550,37 @@
               : `บันทึกรูปภาพไม่สำเร็จ: ${msg}`, false);
           return;
         }
-        renderEditorStageList();
-        if (selectedStageId) loadEditorFormForStage(selectedStageId);
-        showTeStatus("บันทึกเนื้อหา ควิซ และรูปภาพขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที", true);
       }
+
+      initDraftFromCurrentCloud();
+      renderEditorStageList();
+      if (selectedStageId && getSelectedStageIndex() >= 0) loadEditorFormForStage(selectedStageId);
+      showTeStatus(`บันทึกหนังสือ (${draftBook.stages.length} หน้า) ขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที`, true);
     } finally {
-      if (teSaveBtn) teSaveBtn.disabled = false;
-      if (teResetAllBtn) teResetAllBtn.disabled = false;
+      setEditorBusy(false);
+      renderEditorStageList();
       updateStageImagePreview();
+      updateUnsavedIndicator();
     }
   }
 
-  async function handleResetPage() {
+  function handleResetPage() {
+    if (!draftBook) return;
+    const idx = getSelectedStageIndex();
+    if (idx < 0) return;
     const def = getDefaultStages().find((s) => s.id === selectedStageId);
     if (!def) return;
-    if (!window.confirm(`คืนค่าเนื้อหา ควิซ และรูปภาพหน้า ${def.number} (${def.title}) กลับเป็นค่าเริ่มต้นใช่ไหม?`)) return;
-    const nextOv = cloneObj(draftOverrides);
-    delete nextOv[selectedStageId];
-    const nextImgs = { ...draftStageImages };
-    delete nextImgs[selectedStageId];
-
-    if (teSaveBtn) teSaveBtn.disabled = true;
-    if (teResetPageBtn) teResetPageBtn.disabled = true;
-    if (teResetAllBtn) teResetAllBtn.disabled = true;
-    try {
-      const ok = await persistOverridesToCloud(nextOv, `คืนค่าหน้า ${def.number} กลับเป็นค่าเริ่มต้นแล้ว`);
-      if (!ok) return;
-      const imgRes = await syncStageImageChanges(nextImgs);
-      if (!imgRes.ok) {
-        showTeStatus(`คืนค่าข้อความแล้ว แต่ลบรูปภาพไม่สำเร็จ: ${String(imgRes.error?.message || imgRes.error)}`, false);
-        return;
-      }
-      renderEditorStageList();
-      updateStageImagePreview();
-      showTeStatus(`คืนค่าหน้า ${def.number} กลับเป็นค่าเริ่มต้นแล้ว`, true);
-    } finally {
-      if (teSaveBtn) teSaveBtn.disabled = false;
-      if (teResetAllBtn) teResetAllBtn.disabled = false;
-      updateStageImagePreview();
-    }
+    if (!window.confirm(`คืนค่าหน้า ${idx + 1} (${def.title}) กลับเป็นค่าเริ่มต้นในแบบร่างใช่ไหม?`)) return;
+    draftBook.stages[idx] = normalizeStageForCompare(def);
+    delete draftStageImages[selectedStageId];
+    renderEditorStageList();
+    loadEditorFormForStage(selectedStageId);
+    showTeStatus(`คืนค่าหน้า ${idx + 1} ในแบบร่างแล้ว กด "บันทึกขึ้นระบบ" เพื่อเผยแพร่`, true);
   }
 
   async function handleResetAll() {
-    if (!window.confirm("คืนค่าเนื้อหา ควิซ และรูปภาพทั้ง 24 หน้ากลับเป็นค่าเริ่มต้นทั้งหมดใช่ไหม?")) return;
-    if (teSaveBtn) teSaveBtn.disabled = true;
-    if (teResetPageBtn) teResetPageBtn.disabled = true;
-    if (teResetAllBtn) teResetAllBtn.disabled = true;
+    if (!window.confirm("คืนค่าชื่อหนังสือ เนื้อหา ควิซ ลำดับหน้า และรูปภาพทั้งหมดกลับเป็นค่าเริ่มต้นใช่ไหม?")) return;
+    setEditorBusy(true);
     try {
       const ok = await persistOverridesToCloud({}, "กำลังคืนค่ารูปภาพทั้งเล่ม...");
       if (!ok) return;
@@ -1102,13 +1592,16 @@
       cloudStageImages = {};
       draftStageImages = {};
       window.BOOK_CONTENT_API?.applyStageImages({});
+      initDraftFromCurrentCloud();
+      selectedStageId = draftBook.stages[0]?.id || "";
       renderEditorStageList();
       if (selectedStageId) loadEditorFormForStage(selectedStageId);
-      showTeStatus("คืนค่าเนื้อหา ควิซ และรูปภาพทั้ง 24 หน้ากลับเป็นค่าเริ่มต้นแล้ว", true);
+      showTeStatus("คืนค่าหนังสือและรูปภาพทั้งเล่มกลับเป็นค่าเริ่มต้นแล้ว", true);
     } finally {
-      if (teSaveBtn) teSaveBtn.disabled = false;
-      if (teResetAllBtn) teResetAllBtn.disabled = false;
+      setEditorBusy(false);
+      renderEditorStageList();
       updateStageImagePreview();
+      updateUnsavedIndicator();
     }
   }
 
@@ -1145,10 +1638,15 @@
   function lockTeacherModal() {
     teacherPasscode = "";
     teacherRows = [];
-    draftOverrides = {};
+    draftBook = null;
+    cloudBookSnapshot = "";
     draftStageImages = {};
     selectedStageId = "";
     if (teImgFile) teImgFile.value = "";
+    if (teImportJsonFile) teImportJsonFile.value = "";
+    if (teStageSearch) teStageSearch.value = "";
+    if (teCategoryFilter) teCategoryFilter.value = "";
+    if (teUnsavedBadge) teUnsavedBadge.hidden = true;
     setTeacherTab("scores");
     if (teStatus) teStatus.hidden = true;
     if (teacherPassInput) teacherPassInput.value = "";
@@ -1213,17 +1711,82 @@
     lbRefreshBtn?.addEventListener("click", refreshLeaderboard);
     lbModal?.addEventListener("click", (e) => { if (e.target === lbModal) lbModal.close(); });
 
-    teacherCloseBtn?.addEventListener("click", () => teacherModal?.close());
-    teacherModal?.addEventListener("click", (e) => { if (e.target === teacherModal) teacherModal.close(); });
+    teacherCloseBtn?.addEventListener("click", () => {
+      if (!confirmDiscardIfDirty()) return;
+      teacherModal?.close();
+    });
+    teacherModal?.addEventListener("click", (e) => {
+      if (e.target === teacherModal && confirmDiscardIfDirty()) teacherModal.close();
+    });
     teacherSearch?.addEventListener("input", renderTeacherTable);
     teacherExportBtn?.addEventListener("click", exportTeacherCsv);
-    teacherLockBtn?.addEventListener("click", lockTeacherModal);
+    teacherLockBtn?.addEventListener("click", () => {
+      if (!confirmDiscardIfDirty()) return;
+      lockTeacherModal();
+    });
     teacherRefreshBtn?.addEventListener("click", () => {
       if (teacherPasscode) loadTeacherReport(teacherPasscode).catch(() => lockTeacherModal());
     });
     teacherTabScores?.addEventListener("click", () => setTeacherTab("scores"));
     teacherTabEditor?.addEventListener("click", () => setTeacherTab("editor"));
     teEditorForm?.addEventListener("submit", handleEditorSave);
+    teEditorForm?.addEventListener("input", () => {
+      captureCurrentFormIntoDraft();
+      if (teStageCategory) teStageCategory.textContent = String(teCategory?.value || "").trim();
+      updateUnsavedIndicator();
+    });
+    teEditorForm?.addEventListener("change", () => {
+      captureCurrentFormIntoDraft();
+      renderEditorStageList();
+      updateUnsavedIndicator();
+    });
+    teBookTitle?.addEventListener("input", () => { captureCurrentFormIntoDraft(); updateUnsavedIndicator(); });
+    teBookSubtitle?.addEventListener("input", () => { captureCurrentFormIntoDraft(); updateUnsavedIndicator(); });
+    teExportJsonBtn?.addEventListener("click", exportBookJsonBackup);
+    teImportJsonBtn?.addEventListener("click", () => teImportJsonFile?.click());
+    teImportJsonFile?.addEventListener("change", async () => {
+      const f = teImportJsonFile.files?.[0];
+      teImportJsonFile.value = "";
+      if (f) await importBookJsonBackup(f);
+    });
+    teStageSearch?.addEventListener("input", renderEditorStageList);
+    teCategoryFilter?.addEventListener("change", renderEditorStageList);
+    teAddPageBtn?.addEventListener("click", handleAddPage);
+    teDupPageBtn?.addEventListener("click", handleDuplicatePage);
+    teMoveUpBtn?.addEventListener("click", () => handleMovePage(-1));
+    teMoveDownBtn?.addEventListener("click", () => handleMovePage(1));
+    teDeletePageBtn?.addEventListener("click", handleDeletePage);
+    teRenameCatBtn?.addEventListener("click", handleRenameCategoryBulk);
+    teMatColor?.addEventListener("input", () => {
+      if (teMatColorHex) teMatColorHex.textContent = teMatColor.value.toLowerCase();
+    });
+    teAddHotspotBtn?.addEventListener("click", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      captureCurrentFormIntoDraft();
+      const next = [...(st.popupSceneConfig?.hotspots || []), { label: "", note: "" }];
+      st.popupSceneConfig.hotspots = next;
+      renderHotspotsEditor(next);
+      const inputs = teHotspotsList?.querySelectorAll(".te-hotspot-row input");
+      if (inputs && inputs.length >= 2) inputs[inputs.length - 2].focus({ preventScroll: true });
+      updateUnsavedIndicator();
+    });
+    teChallengeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyChallengeModeUI(btn.dataset.teChallenge);
+        captureCurrentFormIntoDraft();
+        renderEditorStageList();
+        updateUnsavedIndicator();
+      });
+    });
+    teOptCountBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyQuizOptCountUI(Number(btn.dataset.teOptCount));
+        captureCurrentFormIntoDraft();
+        renderEditorStageList();
+        updateUnsavedIndicator();
+      });
+    });
     teResetPageBtn?.addEventListener("click", handleResetPage);
     teResetAllBtn?.addEventListener("click", handleResetAll);
     teImgUploadBtn?.addEventListener("click", () => teImgFile?.click());
@@ -1237,6 +1800,7 @@
         draftStageImages[selectedStageId] = dataUrl;
         updateStageImagePreview();
         renderEditorStageList();
+        updateUnsavedIndicator();
         const kb = Math.round((dataUrl.length * 0.75) / 1024);
         showTeStatus(`เตรียมรูปภาพหน้านี้แล้ว (~${kb} KB) กด "บันทึกขึ้นระบบ" เพื่อเผยแพร่ให้นักเรียน`, true);
       } catch (err) {
@@ -1250,14 +1814,15 @@
       delete draftStageImages[selectedStageId];
       updateStageImagePreview();
       renderEditorStageList();
+      updateUnsavedIndicator();
       showTeStatus("นำรูปใหม่ออกแล้ว กด \"บันทึกขึ้นระบบ\" เพื่อกลับไปใช้ภาพเดิม", true);
     });
-    teQuizEnabled?.addEventListener("change", () => {
-      if (teQuizFields) teQuizFields.hidden = !teQuizEnabled.checked;
-      updateCorrectChoiceHighlight();
-    });
     teEditorForm?.querySelectorAll('input[name="te-correct-index"]').forEach((radio) => {
-      radio.addEventListener("change", updateCorrectChoiceHighlight);
+      radio.addEventListener("change", () => {
+        updateCorrectChoiceHighlight();
+        captureCurrentFormIntoDraft();
+        updateUnsavedIndicator();
+      });
     });
     teacherForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1271,9 +1836,8 @@
       teacherError.hidden = true;
       try {
         await Promise.all([loadTeacherReport(code), loadCloudBookOverrides(), loadCloudStageImages()]);
-        draftOverrides = cloneObj(cloudOverrides);
-        draftStageImages = { ...cloudStageImages };
         teacherPasscode = code;
+        initDraftFromCurrentCloud();
         teacherForm.hidden = true;
         teacherDashboard.hidden = false;
         setTeacherTab("scores");

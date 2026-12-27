@@ -9,6 +9,34 @@
   const KAHOOT_SHAPES = ["▲", "◆", "●", "■"];
   const map = window.StageMap;
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  const THAI_DIGITS = ["๐", "๑", "๒", "๓", "๔", "๕", "๖", "๗", "๘", "๙"];
+  const toThaiDigits = (n) => String(n).replace(/\d/g, (d) => THAI_DIGITS[Number(d)]);
+  const SCENE_CATALOG = [
+    { key: "title", label: "หน้าเปิดเรื่อง (วัดและหนังสือ)", matColor: "#ebe2cf" },
+    { key: "toc", label: "สมุดเปิด (สารบัญ)", matColor: "#e6dfd0" },
+    { key: "history", label: "กลองมโหระทึกและเรือโบราณ", matColor: "#e4d4b4" },
+    { key: "history2", label: "เมืองท่าตามพรลิงค์", matColor: "#dfd2ba" },
+    { key: "zodiac", label: "วงล้อ 12 นักษัตร", matColor: "#d6dde0" },
+    { key: "chedi", label: "วัดพระมหาธาตุวรมหาวิหาร", matColor: "#e6d2a4" },
+    { key: "gate", label: "กำแพงเมืองเก่า", matColor: "#dfd0b4" },
+    { key: "rice", label: "กระทะกวนข้าวยาคู", matColor: "#e6dbc1" },
+    { key: "procession", label: "ขบวนแห่ผ้าขึ้นธาตุ", matColor: "#e5c8b0" },
+    { key: "fire", label: "ประเพณีให้ทานไฟ", matColor: "#e6cbb0" },
+    { key: "namo", label: "เหรียญหัวนะโม", matColor: "#d5dade" },
+    { key: "pillar", label: "ศาลหลักเมืองนครศรีธรรมราช", matColor: "#ded4c5" },
+    { key: "fabric", label: "ผ้ายกเมืองนคร", matColor: "#e6cfc3" },
+    { key: "niello", label: "เครื่องถมเมืองนคร", matColor: "#d3d3d6" },
+    { key: "yanlipao", label: "กระเป๋าย่านลิเภา", matColor: "#dfd3c1" },
+    { key: "soup", label: "หม้อต้มส้มโหนด", matColor: "#e6d2b6" },
+    { key: "mrap", label: "หมฺรับสารทเดือนสิบ", matColor: "#e8d6b8" },
+    { key: "mangosteen", label: "มังคุดคัด", matColor: "#dfdfd2" },
+    { key: "pada", label: "หนมปะดา & ชาอ้อ", matColor: "#e4d2bc" },
+    { key: "colophon", label: "หน้าปิดเล่ม (อ้างอิง)", matColor: "#ebe2cf" }
+  ];
+  const getDefaultMinigame = () => {
+    const found = window.DEFAULT_BOOK_DATA.stages.find((s) => s.minigame);
+    return found?.minigame ? clone(found.minigame) : null;
+  };
   let stagePaperImages = Object.create(null);
   let currentOverrides = Object.create(null);
 
@@ -25,11 +53,19 @@
       if (ids.has(id)) throw new Error(`รหัสด่านซ้ำ (${id})`);
       ids.add(id);
       const base = defaults.get(id);
-      const category = stage.category || chapter || "นครศรีธรรมราช";
+      const category = (typeof stage.category === "string" && stage.category.trim())
+        ? stage.category.trim()
+        : (chapter || base?.category || "นครศรีธรรมราช");
       const pageType = ["standard", "popup3d"].includes(stage.pageType) ? stage.pageType : (base?.pageType || "popup3d");
       const content = stage.content || { quote, body, bullets, source };
       const sceneConfig = stage.popupSceneConfig || { sceneKey, theme, imageUrl, hotspots };
-      const proposedQuiz = stage.quiz === null ? null : (stage.quiz || challenge || base?.quiz);
+      const resolvedSceneKey = (typeof sceneConfig.sceneKey === "string" && sceneConfig.sceneKey.trim())
+        ? sceneConfig.sceneKey.trim()
+        : (base?.popupSceneConfig?.sceneKey || "chedi");
+      const resolvedMat = (typeof sceneConfig.theme?.matColor === "string" && /^#[0-9a-f]{6}$/i.test(sceneConfig.theme.matColor))
+        ? sceneConfig.theme.matColor
+        : (base?.popupSceneConfig?.theme?.matColor || "#ebe2cf");
+      const proposedQuiz = stage.quiz === null ? null : (stage.quiz || challenge || base?.quiz || null);
       const quiz = proposedQuiz === null ? null : (
         proposedQuiz && typeof proposedQuiz.prompt === "string" &&
         Array.isArray(proposedQuiz.options) && proposedQuiz.options.length > 1 &&
@@ -39,13 +75,17 @@
         ? proposedQuiz
         : null
       );
+      const resolvedMinigame = Object.prototype.hasOwnProperty.call(stage, "minigame")
+        ? (stage.minigame ? (Array.isArray(stage.minigame.ingredients) ? stage.minigame : getDefaultMinigame()) : null)
+        : (base?.minigame || null);
       const coords = stage.mapCoords;
       return {
         ...rest,
         id,
         number: index + 1,
+        thaiNum: toThaiDigits(index + 1),
         pageType,
-        chapterGroup: stage.chapterGroup || category,
+        chapterGroup: category,
         category,
         content: {
           quote: typeof content.quote === "string" ? content.quote : "",
@@ -54,9 +94,12 @@
           source: typeof content.source === "string" ? content.source : ""
         },
         quiz,
-        minigame: stage.minigame || base?.minigame || null,
+        minigame: resolvedMinigame,
+        paperImage: typeof stage.paperImage === "string" ? stage.paperImage : "",
         popupSceneConfig: {
           ...sceneConfig,
+          sceneKey: resolvedSceneKey,
+          theme: { ...(sceneConfig.theme || {}), matColor: resolvedMat },
           imageUrl: typeof sceneConfig.imageUrl === "string" ? sceneConfig.imageUrl : "",
           hotspots: Array.isArray(sceneConfig.hotspots) ? sceneConfig.hotspots.filter(
             (spot) => typeof spot?.label === "string" && typeof spot.note === "string"
@@ -105,6 +148,98 @@
 
   function mergeOverridesOntoDefaults(overrides) {
     const base = clone(window.DEFAULT_BOOK_DATA);
+    const defaultsById = new Map(base.stages.map((s) => [s.id, s]));
+
+    // v2 Full Book CMS schema (bookMeta + ordered stages array)
+    if (overrides && overrides.__schema === 2 && Array.isArray(overrides.stages) && overrides.stages.length > 0) {
+      if (overrides.bookMeta && typeof overrides.bookMeta === "object") {
+        if (typeof overrides.bookMeta.bookTitle === "string" && overrides.bookMeta.bookTitle.trim()) {
+          base.bookTitle = overrides.bookMeta.bookTitle.trim();
+        }
+        if (typeof overrides.bookMeta.bookSubtitle === "string") {
+          base.bookSubtitle = overrides.bookMeta.bookSubtitle.trim();
+        }
+        if (typeof overrides.bookMeta.coverTagline === "string") {
+          base.coverTagline = overrides.bookMeta.coverTagline.trim();
+        }
+        if (typeof overrides.bookMeta.coverAuthorNote === "string") {
+          base.coverAuthorNote = overrides.bookMeta.coverAuthorNote.trim();
+        }
+      }
+      base.stages = overrides.stages.slice(0, 60).map((raw, idx) => {
+        const id = typeof raw?.id === "string" && raw.id.trim() ? raw.id.trim() : `custom-${idx + 1}`;
+        const def = defaultsById.get(id);
+        const category = (typeof raw?.category === "string" && raw.category.trim())
+          ? raw.category.trim()
+          : (def?.category || "นครศรีธรรมราช");
+        const title = (typeof raw?.title === "string" && raw.title.trim())
+          ? raw.title.trim()
+          : (def?.title || `หน้า ${idx + 1}`);
+        const rawContent = raw?.content && typeof raw.content === "object" ? raw.content : {};
+        const rawScene = raw?.popupSceneConfig && typeof raw.popupSceneConfig === "object" ? raw.popupSceneConfig : {};
+        const rawQuiz = raw?.quiz;
+        let quiz = null;
+        if (
+          rawQuiz && typeof rawQuiz === "object" &&
+          typeof rawQuiz.prompt === "string" && rawQuiz.prompt.trim() &&
+          Array.isArray(rawQuiz.options) && rawQuiz.options.length >= 2 && rawQuiz.options.length <= 4 &&
+          rawQuiz.options.every((o) => typeof o === "string" && o.trim()) &&
+          Number.isInteger(rawQuiz.correctIndex) &&
+          rawQuiz.correctIndex >= 0 && rawQuiz.correctIndex < rawQuiz.options.length
+        ) {
+          quiz = {
+            prompt: rawQuiz.prompt.trim(),
+            options: rawQuiz.options.map((o) => o.trim()),
+            correctIndex: rawQuiz.correctIndex,
+            explain: typeof rawQuiz.explain === "string" ? rawQuiz.explain.trim() : ""
+          };
+        }
+        const minigame = raw?.minigame && raw.minigame.type === "stir-yaku"
+          ? getDefaultMinigame()
+          : null;
+        const hotspots = Array.isArray(rawScene.hotspots)
+          ? rawScene.hotspots
+              .filter((h) => h && typeof h.label === "string" && h.label.trim() && typeof h.note === "string")
+              .map((h) => ({ label: h.label.trim(), note: h.note.trim() }))
+          : (def?.popupSceneConfig?.hotspots ? clone(def.popupSceneConfig.hotspots) : []);
+        return {
+          ...(def ? clone(def) : {}),
+          id,
+          number: idx + 1,
+          thaiNum: toThaiDigits(idx + 1),
+          title,
+          subtitle: typeof raw?.subtitle === "string" ? raw.subtitle.trim() : (def?.subtitle || ""),
+          category,
+          chapterGroup: category,
+          sectionLabel: typeof raw?.sectionLabel === "string" ? raw.sectionLabel.trim() : (def?.sectionLabel || ""),
+          pageType: ["standard", "popup3d"].includes(raw?.pageType) ? raw.pageType : (def?.pageType || "popup3d"),
+          content: {
+            quote: typeof rawContent.quote === "string" ? rawContent.quote : "",
+            body: Array.isArray(rawContent.body) ? rawContent.body.filter((x) => typeof x === "string") : [],
+            bullets: Array.isArray(rawContent.bullets) ? rawContent.bullets.filter((x) => typeof x === "string") : [],
+            source: typeof rawContent.source === "string" ? rawContent.source : ""
+          },
+          quiz: minigame ? null : quiz,
+          minigame,
+          paperImage: typeof stagePaperImages[id] === "string" ? stagePaperImages[id] : "",
+          popupSceneConfig: {
+            sceneKey: (typeof rawScene.sceneKey === "string" && rawScene.sceneKey.trim())
+              ? rawScene.sceneKey.trim()
+              : (def?.popupSceneConfig?.sceneKey || "chedi"),
+            theme: {
+              matColor: (typeof rawScene.theme?.matColor === "string" && /^#[0-9a-f]{6}$/i.test(rawScene.theme.matColor))
+                ? rawScene.theme.matColor
+                : (def?.popupSceneConfig?.theme?.matColor || "#ebe2cf")
+            },
+            imageUrl: typeof rawScene.imageUrl === "string" ? rawScene.imageUrl : (def?.popupSceneConfig?.imageUrl || ""),
+            hotspots
+          }
+        };
+      });
+      return prepareBook(base);
+    }
+
+    // v1 Legacy per-stage override map (backwards compatible)
     base.stages = base.stages.map((stage) => {
       const next = {
         ...stage,
@@ -542,7 +677,10 @@
   }
 
   function totalStarsEarned() {
-    return Object.values(state.stars).reduce((sum, n) => sum + (Number.isInteger(n) ? n : 0), 0);
+    return state.data.stages.reduce(
+      (sum, s) => sum + (Number.isInteger(state.stars[s.id]) ? state.stars[s.id] : 0),
+      0
+    );
   }
 
   function totalMaxStars() {
@@ -592,6 +730,13 @@
   function openVictoryModal() {
     if (!kahootEls.victoryModal) return;
     const maxStars = totalMaxStars();
+    const challengeCount = state.data.stages.filter((s) => hasChallenge(s)).length;
+    const victoryTitle = document.getElementById("victory-title");
+    if (victoryTitle) {
+      victoryTitle.textContent = challengeCount > 0
+        ? `ผ่านครบ ${challengeCount} ด่านแล้ว`
+        : `อ่านครบทั้ง ${state.data.stages.length} หน้าแล้ว`;
+    }
     kahootEls.victoryScore.textContent = state.score.toLocaleString("th-TH");
     kahootEls.victoryStars.textContent = `${totalStarsEarned()}/${maxStars}`;
     kahootEls.victoryStreak.textContent = `x${state.bestStreak}`;
@@ -663,8 +808,12 @@
   };
 
   window.BOOK_CONTENT_API = {
+    getDefaultBook: () => clone(window.DEFAULT_BOOK_DATA),
+    getCurrentBook: () => clone(state.data),
     getDefaultStages: () => clone(window.DEFAULT_BOOK_DATA.stages),
     getCurrentStages: () => clone(state.data.stages),
+    getDefaultMinigame,
+    getSceneCatalog: () => clone(SCENE_CATALOG),
     getChallengeCount: () => state.data.stages.filter((s) => hasChallenge(s)).length,
     getStageImages: () => ({ ...stagePaperImages }),
     applyStageImages: (imageMap) => {
@@ -687,9 +836,11 @@
       const clean = overrides && typeof overrides === "object" && !Array.isArray(overrides) ? overrides : {};
       currentOverrides = clean;
       state.data = mergeOverridesOntoDefaults(clean);
+      state.currentIndex = Math.max(0, Math.min(state.currentIndex, state.data.stages.length - 1));
       try {
         localStorage.setItem(OVERRIDES_KEY, JSON.stringify(clean));
       } catch {}
+      renderCoverText();
       renderKahootHud();
       renderPageSelectAndProgress();
       renderStorySheet();
@@ -1951,6 +2102,11 @@
     document.getElementById("cover-title").textContent = bookTitle;
     document.getElementById("cover-subtitle").textContent = bookSubtitle;
     document.getElementById("cover-fallback-btn").setAttribute("aria-label", `เปิดหนังสือ ${bookTitle}`);
+    const authTitle = document.querySelector(".auth-title");
+    const authSub = document.querySelector(".auth-subtitle");
+    if (authTitle) authTitle.textContent = bookTitle;
+    if (authSub) authSub.textContent = bookSubtitle;
+    document.title = `${bookTitle} ${bookSubtitle} — หนังสือป๊อปอัป 3D`.trim();
     frontCoverMat.map?.dispose();
     frontCoverMat.map = texture;
     frontCoverMat.needsUpdate = true;

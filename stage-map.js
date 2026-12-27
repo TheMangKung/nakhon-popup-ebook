@@ -34,6 +34,42 @@
     return { x: [20, 40, 60, 80][slot], y: Math.min(82, 26 + row * 10) };
   }
 
+  function distributeCoords(total) {
+    if (total <= 0) return [];
+    if (total === 1) return [{ x: 52, y: 52 }];
+    if (total === ISLAND_COORDS.length) return ISLAND_COORDS.slice();
+
+    const segLengths = [];
+    let totalLen = 0;
+    for (let i = 1; i < ISLAND_COORDS.length; i++) {
+      const dx = ISLAND_COORDS[i].x - ISLAND_COORDS[i - 1].x;
+      const dy = ISLAND_COORDS[i].y - ISLAND_COORDS[i - 1].y;
+      const len = Math.hypot(dx, dy);
+      segLengths.push(len);
+      totalLen += len;
+    }
+
+    const out = [];
+    for (let k = 0; k < total; k++) {
+      const target = (k / (total - 1)) * totalLen;
+      let acc = 0;
+      let segIdx = 0;
+      while (segIdx < segLengths.length - 1 && acc + segLengths[segIdx] < target) {
+        acc += segLengths[segIdx];
+        segIdx++;
+      }
+      const segLen = segLengths[segIdx] || 1;
+      const t = Math.max(0, Math.min(1, (target - acc) / segLen));
+      const a = ISLAND_COORDS[segIdx];
+      const b = ISLAND_COORDS[segIdx + 1];
+      out.push({
+        x: Number((a.x + (b.x - a.x) * t).toFixed(2)),
+        y: Number((a.y + (b.y - a.y) * t).toFixed(2))
+      });
+    }
+    return out;
+  }
+
   function drawPath(d, className) {
     const path = document.createElementNS(svgNS, "path");
     path.setAttribute("d", d);
@@ -43,7 +79,9 @@
   }
 
   function render({ stages, getStatus, stars, readCount, resumeIndex, currentIndex, onSelect }) {
-    coordinates = stages.map((_, index) => defaultCoords(index));
+    if (!Array.isArray(stages) || !stages.length) return;
+    const safeResume = Math.max(0, Math.min(resumeIndex, stages.length - 1));
+    coordinates = distributeCoords(stages.length);
     route.setAttribute("viewBox", "0 0 1000 750");
     route.setAttribute("preserveAspectRatio", "none");
     route.replaceChildren();
@@ -71,7 +109,7 @@
     buttons = stages.map((stage, index) => {
       const status = getStatus(index);
       const count = stars[stage.id] || 0;
-      const isFrontier = index === resumeIndex;
+      const isFrontier = index === safeResume;
       const button = document.createElement("button");
       button.className = "map-stop" + (isFrontier ? " is-frontier" : "");
       button.type = "button";
@@ -116,10 +154,10 @@
     figures[2].textContent = `${totalStars}/${quizStages.length * 3}`;
 
     resume.textContent = allDone ? "ทบทวนด่านสุดท้าย" :
-      (readCount > 0 || quizPassed > 0) ? `ไปด่าน ${resumeIndex + 1}` : "เริ่มด่าน 1";
-    document.getElementById("map-next-index").textContent = allDone ? "อ่านครบทุกด่านแล้ว" : `ด่านถัดไป (หน้า ${resumeIndex + 1})`;
-    document.getElementById("map-next-title").textContent = stages[resumeIndex].title;
-    resume.onclick = () => onSelect(resumeIndex);
+      (readCount > 0 || quizPassed > 0) ? `ไปด่าน ${safeResume + 1}` : "เริ่มด่าน 1";
+    document.getElementById("map-next-index").textContent = allDone ? "อ่านครบทุกด่านแล้ว" : `ด่านถัดไป (หน้า ${safeResume + 1})`;
+    document.getElementById("map-next-title").textContent = stages[safeResume].title;
+    resume.onclick = () => onSelect(safeResume);
   }
 
   function statusText(status) {
