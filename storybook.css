@@ -627,19 +627,6 @@ body:not(.theme-dark) .quiz-footer [data-result="wrong"] { color: #8e3959; }
   .cover-fallback { margin: -18% 0 0; }
   .cover-actions .reading-modes button { min-height: 35px; }
   .cover-start-btn { min-height: 42px; }
-  .map-lobby { grid-template-columns: minmax(0, 1fr); }
-  .map-guide { padding: 12px 15px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; overflow: auto; }
-  .map-cover-btn { grid-row: 1; grid-column: 2; margin: 0; min-height: 36px; padding-inline: 4px; }
-  .map-guide h1 { grid-row: 1; grid-column: 1; font-size: clamp(1.45rem, 5.9vw, 2.15rem); align-self: center; }
-  .map-subtitle { grid-column: span 2; margin: 1px 0 8px; font-size: .75rem; }
-  .map-resume-summary { grid-column: span 2; padding: 7px 11px; }
-  .map-resume-summary strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
-  .map-actions, .map-progress, .map-legend { grid-column: span 2; }
-  .map-actions { margin-top: 8px; }
-  .map-actions :is(.accent-btn,.pill-btn) { min-height: 39px; }
-  .map-progress { margin-top: 9px; padding: 5px 0; }
-  .map-legend { margin-top: 6px; }
-  .map-sticker { opacity: .35; }
 }
 
 @media (max-width: 380px) {
@@ -652,36 +639,6 @@ body:not(.theme-dark) .quiz-footer [data-result="wrong"] { color: #8e3959; }
 /* Keep the route in view on short phones. Locked chapter names remain in the TOC. */
 @media (max-width: 550px) {
   .map-stop:disabled .stop-title { display: none; }
-  .map-guide {
-    padding: 9px 12px 10px;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .map-lobby .map-cover-btn { min-height: 44px; }
-  .map-guide h1 { font-size: clamp(1.32rem, 5.4vw, 1.9rem); line-height: 1.24; }
-  .map-guide .map-subtitle { display: none; }
-  .map-resume-summary {
-    padding: 5px 9px;
-    display: flex;
-    gap: 7px;
-    align-items: baseline;
-  }
-  .map-resume-summary p { margin: 0; white-space: nowrap; font-size: .7rem; }
-  .map-resume-summary strong { min-width: 0; font-size: .8rem; }
-  .map-actions { margin-top: 6px; }
-  .map-lobby .map-actions :is(.accent-btn, .pill-btn) { min-height: 44px; }
-  .map-progress { gap: 6px; margin-top: 7px; padding: 4px 0 0; border-bottom: 0; }
-  .map-progress div { display: flex; align-items: baseline; gap: 4px; }
-  .map-progress strong { font-size: .78rem; }
-  .map-progress span { font-size: .68rem; white-space: nowrap; }
-  .map-legend {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 /* Remove thick browser focus ring on non-interactive headings focused programmatically */
@@ -1962,6 +1919,308 @@ body[data-view="book"]:is([data-mode="paper"], [data-mode="popup"]) .story-sheet
 @media (prefers-reduced-motion: reduce) {
   .yaku-gas-tongue, .yaku-gas-core, .yaku-steam-puff, .yaku-spark, .yaku-serve-btn.is-ready {
     animation: none !important;
+  }
+}
+
+/* ================= Site-Wide Button Symmetry & Uniform Sizing ================= */
+
+/* 1. Cover Lobby Header Pills (exact 40px height) */
+.cover-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cover-controls .cover-map-btn,
+.cover-mark {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 2. Mode Switchers (strict equal 2-column symmetry) */
+.reading-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+.cover-actions .reading-modes button {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.cover-start-btn {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 3. Reader Top HUD (every control locked to exact 42px height) */
+.hud-top .brand-pill {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 12px 0 6px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hud-top .reader-close {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.hud-top .reader-modes {
+  height: 42px;
+  padding: 3px;
+  border-radius: 12px;
+}
+.hud-top .reader-modes button {
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  min-width: 108px;
+  padding: 0 12px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.hud-top .kahoot-hud {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 12px;
+}
+.hud-top .hud-top-right > .pill-btn,
+.hud-top .reader-options > summary.pill-btn {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* 4. Reader Options Dropdown (symmetrical 2-column grid, full-width last odd button) */
+.reader-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(320px, calc(100vw - 36px));
+}
+.reader-tools .pill-btn {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.reader-tools .pill-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* 5. Island Map Floating HUD Pills (uniform 42px height) */
+.map-lobby .map-cover-btn,
+.map-brand-pill,
+.map-progress,
+#map-toc-btn,
+.map-resume-pill .accent-btn {
+  height: 42px;
+  min-height: 42px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.map-lobby .map-cover-btn,
+#map-toc-btn,
+.map-resume-pill .accent-btn {
+  padding: 0 16px;
+}
+
+/* 6. 3D Pop-Up Bottom Reading Dock (mirror-symmetrical left/right wings) */
+.popup-dock-nav {
+  width: 92px;
+  min-width: 92px;
+  padding: 8px 6px;
+}
+.speak-btn,
+.replay-mg-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .popup-dock-nav { width: 56px; min-width: 56px; padding: 6px; }
+}
+@media (max-width: 520px) {
+  .popup-dock-nav { width: 44px; min-width: 44px; padding: 4px; }
+}
+
+/* 7. Normal Paper Book Bottom Bar, Paper Corners & Leaf Nav */
+.hud-bottom :is(.pill-btn, .arrow-btn, .story-toggle-btn, .page-select) {
+  height: 42px;
+  min-height: 42px;
+  border-radius: 10px;
+}
+.hud-bottom .arrow-btn {
+  min-width: 42px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.paper-corner {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.paper-leaf-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.paper-leaf-nav .pill-btn {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 8. Kahoot Quiz 2x2 Blocks (identical height & width) */
+.story-sheet .challenge-options {
+  align-items: stretch;
+}
+.story-sheet .challenge-option {
+  height: 100%;
+  min-height: 78px;
+}
+
+/* 9. Stage 11 Khao Yaku Mini-Game Action Bar (uniform 54px height) */
+.yaku-act-btn {
+  width: 120px;
+  min-width: 120px;
+  height: 54px;
+  min-height: 54px;
+  justify-content: center;
+}
+.yaku-serve-btn {
+  width: 150px;
+  min-width: 150px;
+  height: 54px;
+  min-height: 54px;
+}
+.yaku-replay-btn {
+  height: 54px;
+  min-height: 54px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .yaku-act-btn { width: 102px; min-width: 102px; }
+  .yaku-serve-btn { width: 128px; min-width: 128px; }
+}
+
+/* 10. Victory Modal Actions (equal 3-column grid) */
+.victory-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.victory-actions :is(.accent-btn, .pill-btn) {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .victory-actions { grid-template-columns: 1fr; }
+}
+
+/* 11. Uniform Close Buttons Across All Modals */
+.close-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.close-btn.small {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+}
+
+/* Mobile Cover Header Uniformity */
+@media (max-width: 760px) {
+  .cover-controls .cover-map-btn,
+  .cover-mark {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+  .hud-top .reader-modes button {
+    min-width: 82px;
+    padding: 0 8px;
   }
 }
 
