@@ -1682,6 +1682,31 @@
       { kind: "s11-monks", width: 2.26, height: 1.68, x: -1.57, z: -0.53, rotY: 0.12, label: "พระสงฆ์และบาตร" },
       { kind: "s11-cook", width: 2.16, height: 2.27, x: 1.60, z: -0.18, rotY: -0.12, label: "คนทำขนมหน้าเตาถ่าน" },
       { kind: "s11-fire", width: 2.55, height: 2.40, x: 0.00, z: 0.72, label: "กองไฟในประเพณีให้ทานไฟ" }
+    ]],
+    ["p-9", [
+      { kind: "s12-buddha", width: 2.15, height: 2.47, x: 0.08, z: -0.52, label: "พระพุทธรูปบนฐานบัว" },
+      { kind: "s12-guardian", width: 1.70, height: 2.63, x: -1.56, z: 0.15, rotY: 0.11, label: "ยักษ์เฝ้าทางเข้า" },
+      { kind: "s12-lion", width: 1.77, height: 2.05, x: 1.49, z: 0.69, rotY: -0.14, label: "สิงห์ประดับบันได" }
+    ]],
+    ["p-10", [
+      { kind: "s13-coins", width: 2.08, height: 1.77, x: -1.67, z: -0.31, rotY: 0.13, label: "เหรียญเงินลายนูน" },
+      { kind: "s13-dish", width: 1.85, height: 1.52, x: 1.63, z: 0.12, rotY: -0.12, label: "จานทองเหลืองใส่เหรียญ" },
+      { kind: "s13-basket", width: 2.70, height: 2.25, x: 0, z: 0.67, label: "ตะกร้าสานใส่หัวนะโม" }
+    ]],
+    ["p-11", [
+      { kind: "s14-left", width: 1.83, height: 2.94, x: -0.95, z: -0.52, rotY: 0.06, label: "เทวรูปสีทององค์ซ้าย" },
+      { kind: "s14-right", width: 1.83, height: 2.91, x: 0.84, z: -0.03, rotY: -0.07, label: "เทวรูปสีทององค์ขวา" },
+      { kind: "s14-floral", width: 1.08, height: 1.00, x: 1.90, z: 0.72, rotY: -0.12, label: "ลายดอกไม้ทอง" }
+    ]],
+    ["p-11b", [
+      { kind: "s15-basket", width: 2.35, height: 2.65, x: -1.38, z: -0.48, rotY: 0.10, label: "กระเป๋าย่านลิเภา" },
+      { kind: "s15-niello", width: 2.48, height: 2.23, x: 1.38, z: 0.02, rotY: -0.11, label: "ถาดเครื่องถมลายทอง" },
+      { kind: "s15-dish", width: 1.81, height: 1.22, x: 0.22, z: 0.90, label: "ถาดหัวนะโม" }
+    ]],
+    ["p-12", [
+      { kind: "s16-loom", width: 2.76, height: 2.61, x: -1.34, z: -0.55, rotY: 0.10, label: "ช่างทอผ้ากับกี่ไม้" },
+      { kind: "s16-model", width: 1.60, height: 2.66, x: 1.48, z: 0.08, rotY: -0.10, label: "ชุดผ้ายกสีเข้มลายทอง" },
+      { kind: "s16-brocade", width: 2.62, height: 1.43, x: 0.06, z: 0.92, label: "ตัวอย่างผ้ายกสีครีมลายทอง" }
     ]]
   ]);
 

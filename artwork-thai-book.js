@@ -929,7 +929,12 @@
     ["p-6", "assets/popup/bg-s8.webp"],
     ["p-7", "assets/popup/bg-s9.webp"],
     ["p-7b", "assets/popup/bg-s10.webp"],
-    ["p-8", "assets/popup/bg-s11.webp"]
+    ["p-8", "assets/popup/bg-s11.webp"],
+    ["p-9", "assets/popup/bg-s12.webp"],
+    ["p-10", "assets/popup/bg-s13.webp"],
+    ["p-11", "assets/popup/bg-s14.webp"],
+    ["p-11b", "assets/popup/bg-s15.webp"],
+    ["p-12", "assets/popup/bg-s16.webp"]
   ]);
   const ILLUSTRATED_CUTOUTS = {
     chedi: { url: "assets/popup/cutout-chedi.png?v=p1-nb-1", w: 640, h: 780 },
@@ -965,7 +970,22 @@
     "s10-parasol": { url: "assets/popup/cutout-s10-parasol.webp", w: 326, h: 720 },
     "s11-monks": { url: "assets/popup/cutout-s11-monks.webp", w: 690, h: 456 },
     "s11-fire": { url: "assets/popup/cutout-s11-fire.webp", w: 720, h: 683 },
-    "s11-cook": { url: "assets/popup/cutout-s11-cook.webp", w: 629, h: 665 }
+    "s11-cook": { url: "assets/popup/cutout-s11-cook.webp", w: 629, h: 665 },
+    "s12-guardian": { url: "assets/popup/cutout-s12-guardian.webp", w: 310, h: 715 },
+    "s12-buddha": { url: "assets/popup/cutout-s12-buddha.webp", w: 531, h: 706 },
+    "s12-lion": { url: "assets/popup/cutout-s12-lion.webp", w: 419, h: 647 },
+    "s13-coins": { url: "assets/popup/cutout-s13-coins.webp", w: 550, h: 498 },
+    "s13-basket": { url: "assets/popup/cutout-s13-basket.webp", w: 720, h: 584 },
+    "s13-dish": { url: "assets/popup/cutout-s13-dish.webp", w: 582, h: 451 },
+    "s14-left": { url: "assets/popup/cutout-s14-left.webp", w: 254, h: 720 },
+    "s14-right": { url: "assets/popup/cutout-s14-right.webp", w: 249, h: 720 },
+    "s14-floral": { url: "assets/popup/cutout-s14-floral.webp", w: 283, h: 358 },
+    "s15-basket": { url: "assets/popup/cutout-s15-basket.webp", w: 600, h: 664 },
+    "s15-niello": { url: "assets/popup/cutout-s15-niello.webp", w: 720, h: 605 },
+    "s15-dish": { url: "assets/popup/cutout-s15-dish.webp", w: 499, h: 375 },
+    "s16-loom": { url: "assets/popup/cutout-s16-loom.webp", w: 720, h: 667 },
+    "s16-model": { url: "assets/popup/cutout-s16-model.webp", w: 293, h: 720 },
+    "s16-brocade": { url: "assets/popup/cutout-s16-brocade.webp", w: 720, h: 566 }
   };
 
   BASE.hasIllustratedBackdrop = (sceneKey, stage) =>
