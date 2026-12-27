@@ -413,6 +413,50 @@ body.theme-dark .auth-error {
   display: none !important;
 }
 
+.auth-teacher-entry {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(51, 39, 65, 0.1);
+}
+body.theme-dark .auth-teacher-entry {
+  border-top-color: rgba(255, 242, 227, 0.1);
+}
+.auth-teacher-btn {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(51, 39, 65, 0.14);
+  background: #f5eee6;
+  color: #3c2e4b;
+  font: 600 0.9rem/1.2 var(--font-ui, "IBM Plex Sans Thai", "Manrope", Tahoma, sans-serif);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.auth-teacher-btn:hover {
+  background: #ede3d8;
+  border-color: rgba(103, 71, 135, 0.35);
+}
+.auth-teacher-btn:focus-visible {
+  outline: 2px solid #674787;
+  outline-offset: 2px;
+}
+body.theme-dark .auth-teacher-btn {
+  background: #362a45;
+  border-color: rgba(255, 242, 227, 0.14);
+  color: #f1e4f8;
+}
+body.theme-dark .auth-teacher-btn:hover {
+  background: #423352;
+  border-color: rgba(230, 200, 252, 0.32);
+}
+
 .auth-actions {
   display: flex;
   flex-direction: column;

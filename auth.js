@@ -20,6 +20,7 @@
   const stepProfile = document.getElementById("auth-step-profile");
   const profileHeading = document.getElementById("auth-profile-heading");
   const googleBtn = document.getElementById("auth-google-btn");
+  const authTeacherBtn = document.getElementById("auth-teacher-btn");
   const loginError = document.getElementById("auth-login-error");
   const profileForm = document.getElementById("auth-profile-form");
   const profileEmail = document.getElementById("auth-account-email");
@@ -903,8 +904,13 @@
   }
 
   function openTeacherModal() {
-    if (!teacherModal || !requireClientSession()) return;
+    if (!teacherModal) return;
     if (!teacherModal.open) teacherModal.showModal();
+    if (!client) {
+      lockTeacherModal();
+      showError(teacherError, "ยังเชื่อมต่อระบบไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ");
+      return;
+    }
     if (teacherPasscode) {
       teacherForm.hidden = true;
       teacherDashboard.hidden = false;
@@ -936,6 +942,7 @@
     loadCloudBookOverrides();
 
     googleBtn?.addEventListener("click", handleGoogleLogin);
+    authTeacherBtn?.addEventListener("click", openTeacherModal);
     profileForm?.addEventListener("submit", handleProfileSubmit);
     PROFILE_FIELDS.forEach(({ input, err }) => {
       input?.addEventListener("input", () => {
@@ -973,7 +980,10 @@
     });
     teacherForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!requireClientSession()) return;
+      if (!client) {
+        showError(teacherError, "ยังเชื่อมต่อระบบไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ");
+        return;
+      }
       const code = teacherPassInput.value.trim();
       if (!code) return;
       teacherUnlockBtn.disabled = true;
