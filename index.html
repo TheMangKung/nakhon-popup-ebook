@@ -12,12 +12,12 @@
   />
   <link rel="stylesheet" href="styles.css?v=fondue-1" />
   <link rel="stylesheet" href="game.css?v=fondue-1" />
-  <link rel="stylesheet" href="storybook.css?v=cozy-1" />
+  <link rel="stylesheet" href="storybook.css?v=dark-default-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=cozy-1" />
+  <link rel="stylesheet" href="auth.css?v=dark-default-1" />
   <link rel="icon" href="data:," />
 </head>
-<body data-view="cover">
+<body data-view="cover" class="theme-dark cozy-lamp-room">
   <!-- หน้าล็อกอิน Google + กรอกข้อมูลนักเรียน (ก่อนเข้าหน้าปกหนังสือ) -->
   <section id="auth-gate" class="auth-gate" aria-label="เข้าสู่ระบบนักเรียน">
     <div class="auth-card">
@@ -296,7 +296,7 @@
         <summary class="pill-btn">ตัวเลือก</summary>
         <div class="reader-options-body">
           <div class="reader-tools">
-            <button id="theme-btn" class="pill-btn" type="button" aria-pressed="false">โหมดมืด</button>
+            <button id="theme-btn" class="pill-btn" type="button" aria-pressed="true">โหมดสว่าง</button>
             <button id="fullscreen-btn" class="pill-btn" type="button">เต็มจอ</button>
             <button id="mascot-toggle-btn" class="pill-btn" type="button" aria-pressed="true">ซ่อนน้องมังคุด</button>
             <button id="sfx-toggle-btn" class="pill-btn" type="button" aria-pressed="true">เสียงเกม: เปิด</button>
@@ -768,6 +768,6 @@
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="auth.js?v=teacher-cms-2"></script>
-  <script src="app.js?v=cozy-1"></script>
+  <script src="app.js?v=dark-default-1"></script>
 </body>
 </html>

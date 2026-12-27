@@ -214,8 +214,8 @@
     isOpen: false,
     mode: "popup",
     preferredMode: loadReadingMode(),
-    room: "library",
-    darkTheme: false,
+    room: "theatre",
+    darkTheme: true,
     cozyDarkRoom: true,
     storyOpen: false,
     spotTarget: null,
@@ -1113,19 +1113,37 @@
   }
   function applyWorldAtmosphere(sceneKey, immediate = false) {
     const p = getWorldPalette(sceneKey);
-    const boost = getRoomLightingBoost();
-    const goal = {
-      skyTop: new THREE.Color(p.skyTop),
-      skyHorizon: new THREE.Color(p.skyHorizon),
-      skyBottom: new THREE.Color(p.skyBottom),
-      fog: new THREE.Color(p.fog),
-      hemiSky: new THREE.Color(p.hemiSky),
-      hemiGround: new THREE.Color(p.hemiGround),
-      keyColor: new THREE.Color(p.keyColor).lerp(new THREE.Color(boost.tint), 0.25),
-      moteColor: new THREE.Color(p.moteColor),
-      hemiIntensity: 0.86 * boost.hemi,
-      keyIntensity: 1.18 * boost.key
-    };
+    let goal;
+    if (state.darkTheme) {
+      goal = {
+        skyTop: new THREE.Color(p.skyTop).lerp(new THREE.Color("#100d1a"), 0.34),
+        skyHorizon: new THREE.Color(p.skyHorizon).lerp(new THREE.Color("#21172a"), 0.30),
+        skyBottom: new THREE.Color(p.skyBottom).lerp(new THREE.Color("#1d1523"), 0.36),
+        fog: new THREE.Color(p.fog).lerp(new THREE.Color("#181220"), 0.34),
+        hemiSky: new THREE.Color(p.hemiSky).lerp(new THREE.Color("#5a4768"), 0.35),
+        hemiGround: new THREE.Color(p.hemiGround).lerp(new THREE.Color("#241914"), 0.45),
+        keyColor: new THREE.Color(p.keyColor).lerp(new THREE.Color("#ffd494"), 0.38),
+        moteColor: new THREE.Color(p.moteColor),
+        hemiIntensity: 0.72,
+        keyIntensity: 1.02
+      };
+      motes.material.opacity = 0.62;
+    } else {
+      const boost = { hemi: 1.08, key: 1.12, tint: "#fffdf6" };
+      goal = {
+        skyTop: new THREE.Color(p.skyTop),
+        skyHorizon: new THREE.Color(p.skyHorizon),
+        skyBottom: new THREE.Color(p.skyBottom),
+        fog: new THREE.Color(p.fog),
+        hemiSky: new THREE.Color(p.hemiSky),
+        hemiGround: new THREE.Color(p.hemiGround),
+        keyColor: new THREE.Color(p.keyColor).lerp(new THREE.Color(boost.tint), 0.25),
+        moteColor: new THREE.Color(p.moteColor),
+        hemiIntensity: 0.86 * boost.hemi,
+        keyIntensity: 1.18 * boost.key
+      };
+      motes.material.opacity = 0.44;
+    }
     if (immediate || map.motion.matches) {
       worldSkyUniforms.uTop.value.copy(goal.skyTop);
       worldSkyUniforms.uHorizon.value.copy(goal.skyHorizon);
@@ -1322,11 +1340,28 @@
     coverNeedsRender = true;
   }
 
+  function setSiteDarkMode(isDark) {
+    state.darkTheme = Boolean(isDark);
+    state.cozyDarkRoom = state.darkTheme;
+    state.room = state.darkTheme ? "theatre" : "atrium";
+    document.body.classList.toggle("theme-dark", state.darkTheme);
+    document.body.classList.toggle("cozy-lamp-room", state.darkTheme);
+    lightButtons.forEach((button) => button.setAttribute("aria-pressed", String(state.darkTheme)));
+    if (els.themeBtn) {
+      els.themeBtn.setAttribute("aria-pressed", String(state.darkTheme));
+      els.themeBtn.textContent = state.darkTheme ? "โหมดสว่าง" : "โหมดมืด";
+    }
+    const view = document.body.dataset.view;
+    if (view === "cover" || state.mode === "paper") {
+      applyTableAtmosphere();
+    } else if (state.mode === "popup" && currentSpread) {
+      applyWorldAtmosphere(currentSpread.stage.sceneKey, false);
+    }
+    coverNeedsRender = true;
+  }
+
   function setReadingLight(on) {
-    state.cozyDarkRoom = Boolean(on);
-    document.body.classList.toggle("cozy-lamp-room", state.cozyDarkRoom);
-    lightButtons.forEach((button) => button.setAttribute("aria-pressed", String(state.cozyDarkRoom)));
-    applyTableAtmosphere();
+    setSiteDarkMode(on);
   }
 
   function setPaperImmersive() {
@@ -3375,7 +3410,7 @@
   document.getElementById("paper-leaf-left").addEventListener("click", () => setReadingLeaf("left"));
   document.getElementById("paper-leaf-right").addEventListener("click", () => setReadingLeaf("right"));
   lightButtons.forEach((button) => button.addEventListener("click", () => {
-    setReadingLight(button.getAttribute("aria-pressed") !== "true");
+    setSiteDarkMode(!state.darkTheme);
   }));
   document.getElementById("cover-start-btn").addEventListener("click", openFromCover);
   const fallbackCover = document.getElementById("cover-fallback-btn");
@@ -3450,10 +3485,7 @@
   els.tocModal.addEventListener("click", (e) => { if (e.target === els.tocModal) els.tocModal.close(); });
 
   els.themeBtn.addEventListener("click", () => {
-    state.darkTheme = !state.darkTheme;
-    document.body.classList.toggle("theme-dark", state.darkTheme);
-    els.themeBtn.setAttribute("aria-pressed", String(state.darkTheme));
-    setRoom(state.darkTheme ? "library" : "atrium");
+    setSiteDarkMode(!state.darkTheme);
   });
 
   els.storyToggleBtn.addEventListener("click", () => {
@@ -3867,7 +3899,7 @@
     }
     renderKahootHud();
     renderCoverText();
-    setReadingLight(true);
+    setSiteDarkMode(true);
     for (const [id, kind] of [["map-temple", "chedi"], ["map-lotus", "lotus"], ["map-lantern", "palm"]]) {
       const el = document.getElementById(id);
       if (el) el.src = window.BOOK_ARTWORK.getCutoutTexture(kind).image.toDataURL("image/png");
