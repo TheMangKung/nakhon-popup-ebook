@@ -334,7 +334,13 @@
       if (data && data.full_name && data.grade && data.student_no && data.school) {
         currentProfile = data;
         updateStudentPill();
-        if (data.progress && typeof data.progress === "object" && Object.keys(data.progress).length > 0) {
+        const resetAt = await fetchProgressResetAt().catch(() => 0);
+        if (resetAt > (Number(data.progress?.resetAt) || 0)) {
+          if ((Number(readLocalProgress().resetAt) || 0) < resetAt) {
+            window.BOOK_APPLY_CLOUD_PROGRESS?.(emptyProgressForRound(resetAt));
+          }
+          syncProgress(readLocalProgress());
+        } else if (data.progress && typeof data.progress === "object" && Object.keys(data.progress).length > 0) {
           window.BOOK_APPLY_CLOUD_PROGRESS?.(data.progress);
         }
         if (!editingExisting) hideGate();
@@ -458,6 +464,32 @@
     showStep("profile");
   }
 
+  async function fetchProgressResetAt() {
+    const { data, error } = await client.from("book_content_overrides")
+      .select("reset_at:stage_overrides->>__progressResetAt").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    return Number(data?.reset_at) || 0;
+  }
+
+  function emptyProgressForRound(resetAt) {
+    return { resetAt, read: [], stars: {}, mistakes: {}, stageScores: {}, score: 0,
+      streak: 0, bestStreak: 0, lastStageId: "", lastVisitedAt: 0 };
+  }
+
+  async function checkProgressRound(progress) {
+    const resetAt = await fetchProgressResetAt();
+    if (resetAt <= (Number(progress?.resetAt) || 0)) return false;
+    const local = readLocalProgress();
+    if ((Number(local.resetAt) || 0) >= resetAt) {
+      syncProgress(local);
+      return true;
+    }
+    const empty = emptyProgressForRound(resetAt);
+    window.BOOK_APPLY_CLOUD_PROGRESS?.(empty);
+    syncProgress(empty);
+    return true;
+  }
+
   function syncProgress(progress) {
     pendingProgress = progress;
     if (!client || !currentSession?.user || !currentProfile) return;
@@ -466,6 +498,7 @@
       const latest = pendingProgress;
       if (!latest || !currentSession?.user || !currentProfile) return;
       try {
+        if (await checkProgressRound(latest)) return;
         const { data: existing, error: readError } = await client
           .from("student_profiles").select("progress")
           .eq("user_id", currentSession.user.id).maybeSingle();
@@ -487,6 +520,13 @@
       } catch {}
     }, 450);
   }
+
+  function checkVisibleProgressRound() {
+    if (!client || !currentProfile || document.hidden) return;
+    checkProgressRound(readLocalProgress()).catch(() => {});
+  }
+  document.addEventListener("visibilitychange", checkVisibleProgressRound);
+  window.setInterval(checkVisibleProgressRound, 30000);
 
   function requireClientSession() {
     if (!client || !currentSession?.user) {
@@ -566,20 +606,13 @@
     const button = document.getElementById("teacher-reset-progress-btn");
     const status = document.getElementById("teacher-reset-progress-status");
     if (!client || !teacherPasscode || !button || !status) return;
-    if (!window.confirm("ล้างคะแนน ดาว ประวัติการอ่าน และผลควิซของนักเรียนทุกคนใช่ไหม? ข้อมูลโปรไฟล์จะยังอยู่ การล้างนี้ย้อนกลับไม่ได้")) return;
+    if (!window.confirm("เริ่มรอบใหม่ให้นักเรียนทุกคนใช่ไหม? ประวัติจะล้างเมื่อแต่ละคนซิงก์ข้อมูล โปรไฟล์จะยังอยู่")) return;
     button.disabled = true;
     status.textContent = "กำลังล้างประวัติการเล่น...";
-    const resetAt = Date.now();
-    const progress = { resetAt, read: [], stars: {}, mistakes: {}, stageScores: {}, score: 0, streak: 0, bestStreak: 0 };
     try {
-      const { data, error } = await client.from("student_profiles")
-        .update({ score: 0, stars_total: 0, best_streak: 0, progress })
-        .not("user_id", "is", null).select("user_id");
-      if (error) throw error;
-      if (!data?.length) throw new Error("ฐานข้อมูลไม่อนุญาตให้ล้างประวัตินักเรียน");
-      status.textContent = data.length < teacherRows.length
-        ? `ล้างได้ ${data.length} จาก ${teacherRows.length} คน กรุณาตรวจสิทธิ์ฐานข้อมูล`
-        : `ล้างประวัติแล้ว ${data.length} คน นักเรียนจะเริ่มใหม่เมื่อซิงก์ข้อมูล`;
+      const ok = await persistOverridesToCloud({ ...cloudOverrides, __progressResetAt: Date.now() });
+      if (!ok) throw new Error("บันทึกรอบใหม่ไม่สำเร็จ");
+      status.textContent = "เริ่มรอบใหม่แล้ว ประวัติจะล้างเมื่อแต่ละคนซิงก์ข้อมูล";
       await loadTeacherReport(teacherPasscode).catch(() => {});
     } catch (err) {
       status.textContent = `ล้างประวัติไม่สำเร็จ: ${String(err?.message || err)}`;
@@ -637,7 +670,14 @@
   async function loadTeacherReport(passcode) {
     const { data, error } = await client.rpc("get_teacher_report", { input_passcode: passcode });
     if (error) throw error;
-    teacherRows = Array.isArray(data) ? data : [];
+    const resetAt = Number(cloudOverrides.__progressResetAt) || 0;
+    teacherRows = (Array.isArray(data) ? data : []).map((row) => {
+      const updated = Date.parse(row.updated_at || "");
+      if (resetAt && (!Number.isFinite(updated) || updated < resetAt)) {
+        return { ...row, quizzes_done: 0, stars_total: 0, score: 0, best_streak: 0 };
+      }
+      return row;
+    });
     renderTeacherStats(teacherRows);
     renderTeacherTable();
   }
@@ -1875,6 +1915,9 @@
       return false;
     }
     try {
+      if (cloudOverrides.__progressResetAt && !nextOverrides.__progressResetAt) {
+        nextOverrides = { ...nextOverrides, __progressResetAt: cloudOverrides.__progressResetAt };
+      }
       const { data, error } = await client.rpc("save_book_content_overrides", {
         input_passcode: teacherPasscode,
         new_overrides: nextOverrides
@@ -2492,7 +2535,8 @@
       teacherUnlockBtn.disabled = true;
       teacherError.hidden = true;
       try {
-        await Promise.all([loadTeacherReport(code), loadCloudBookOverrides(), loadCloudStageImages()]);
+        await Promise.all([loadCloudBookOverrides(), loadCloudStageImages()]);
+        await loadTeacherReport(code);
         teacherPasscode = code;
         initDraftFromCurrentCloud();
         teacherForm.hidden = true;

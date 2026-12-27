@@ -1710,8 +1710,7 @@
     ]],
     ["p-6", [
       { kind: "s8-chedi", width: 2.34, height: 3.02, x: 0.77, z: -0.91, rotY: -0.06, label: "เจดีย์พระบรมธาตุ" },
-      { kind: "s8-viharn", width: 2.75, height: 2.14, x: -1.60, z: -0.23, rotY: 0.12, label: "วิหารหลังคาสีส้ม" },
-      { kind: "s8-cloth", width: 2.95, height: 1.65, x: 0.68, z: 0.76, rotY: -0.11, label: "ผู้ถือผ้าเหลือง" }
+      { kind: "s8-viharn", width: 2.75, height: 2.14, x: -1.60, z: -0.23, rotY: 0.12, label: "วิหารหลังคาสีส้ม" }
     ]],
     ["p-7", [
       { kind: "s9-pour", width: 1.67, height: 2.50, x: 1.23, z: -0.53, rotY: -0.13, label: "คนเทส่วนผสมข้าวยาคู" },
