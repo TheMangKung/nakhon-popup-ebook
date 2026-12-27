@@ -176,6 +176,7 @@
   let draftBook = null;
   let cloudBookSnapshot = "";
   let snapshotStageImages = {};
+  let snapshotExtraImages = new Map();
   let cloudStageImages = {};
   let draftStageImages = {};
   let selectedStageId = "";
@@ -743,6 +744,7 @@
   }
 
   function updateStageImagePreview() {
+    renderPageImageList();
     const dataUrl = selectedStageId ? (draftStageImages[selectedStageId] || "") : "";
     if (teImgPreview && teImgEmpty) {
       if (dataUrl) {
@@ -790,7 +792,7 @@
     });
   }
 
-  function normalizeStageForCompare(s) {
+  function normalizeStageForCompare(s, includeImages = true) {
     const c = s?.content || {};
     const sc = s?.popupSceneConfig || {};
     const hs = Array.isArray(sc.hotspots)
@@ -824,9 +826,69 @@
         hotspots: hs
       },
       paperLayout: normalizePaperLayout(s?.paperLayout),
+      ...(includeImages !== false ? { paperExtras: normalizeExtraImages(s?.paperExtras) } : {}),
       minigame: mg,
       quiz
     };
+  }
+
+  function normalizeExtraImages(images) {
+    return Array.isArray(images)
+      ? images.filter((v) => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(v) && v.length <= 440000).slice(0, 3)
+      : [];
+  }
+
+  function getPageImages(stageId) {
+    const stage = draftBook?.stages.find((s) => s.id === stageId);
+    return [draftStageImages[stageId], ...(stage?.paperExtras || [])].filter(Boolean);
+  }
+
+  function setPageImages(stageId, images) {
+    const stage = draftBook?.stages.find((s) => s.id === stageId);
+    if (!stage) return;
+    const [first, ...rest] = images.slice(0, 4);
+    if (first) draftStageImages[stageId] = first;
+    else delete draftStageImages[stageId];
+    stage.paperExtras = rest;
+  }
+
+  function renderPageImageList() {
+    const list = document.getElementById("te-img-list");
+    if (!list) return;
+    const images = getPageImages(selectedStageId);
+    list.replaceChildren();
+    if (teImgUploadBtn) teImgUploadBtn.disabled = images.length >= 4;
+    if (teImgRemoveBtn) teImgRemoveBtn.disabled = !images.length;
+    images.forEach((src, index) => {
+      const row = document.createElement("div");
+      row.className = "te-img-item";
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = `รูปที่ ${index + 1}`;
+      const label = document.createElement("span");
+      label.textContent = `รูปที่ ${index + 1}`;
+      row.append(img, label);
+      const addAction = (text, action, disabled = false) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "pill-btn small";
+        button.textContent = text;
+        button.disabled = disabled;
+        button.addEventListener("click", () => {
+          const next = getPageImages(selectedStageId);
+          action(next);
+          setPageImages(selectedStageId, next);
+          updateStageImagePreview();
+          renderEditorStageList();
+          updateUnsavedIndicator();
+          scheduleLivePreview();
+        });
+        row.append(button);
+      };
+      addAction("ขึ้น", (next) => { [next[index - 1], next[index]] = [next[index], next[index - 1]]; }, index === 0);
+      addAction("ลบ", (next) => { next.splice(index, 1); });
+      list.append(row);
+    });
   }
 
   function appendFormattedRuns(el, text) {
@@ -956,6 +1018,7 @@
       ...st,
       number: idx + 1,
       paperImage: draftStageImages[st.id] || "",
+      paperExtras: st.paperExtras || [],
       paperLayout: ensureStagePaperLayout(st)
     };
 
@@ -1094,7 +1157,7 @@
       book: {
         bookTitle: String(book?.bookTitle || "").trim(),
         bookSubtitle: String(book?.bookSubtitle || "").trim(),
-        stages: (book?.stages || []).map(normalizeStageForCompare)
+        stages: (book?.stages || []).map((stage) => normalizeStageForCompare(stage, false))
       }
     });
   }
@@ -1104,6 +1167,11 @@
     const imageIds = new Set([...Object.keys(snapshotStageImages), ...Object.keys(draftStageImages)]);
     for (const id of imageIds) {
       if ((snapshotStageImages[id] || "") !== (draftStageImages[id] || "")) return true;
+    }
+    for (const stage of draftBook.stages) {
+      const old = snapshotExtraImages.get(stage.id) || [];
+      const next = stage.paperExtras || [];
+      if (old.length !== next.length || old.some((img, i) => img !== next[i])) return true;
     }
     return computeBookSnapshot(draftBook) !== cloudBookSnapshot;
   }
@@ -1134,6 +1202,7 @@
     draftStageImages = { ...cloudStageImages };
     cloudBookSnapshot = computeBookSnapshot(draftBook);
     snapshotStageImages = { ...draftStageImages };
+    snapshotExtraImages = new Map(draftBook.stages.map((s) => [s.id, [...(s.paperExtras || [])]]));
     if (teBookTitle) teBookTitle.value = draftBook.bookTitle;
     if (teBookSubtitle) teBookSubtitle.value = draftBook.bookSubtitle;
     updateUnsavedIndicator();
@@ -1156,6 +1225,7 @@
   }
 
   function updateStageImagePreview() {
+    renderPageImageList();
     const dataUrl = selectedStageId ? (draftStageImages[selectedStageId] || "") : "";
     if (teImgPreview && teImgEmpty) {
       if (dataUrl) {
@@ -2326,30 +2396,32 @@
     teResetAllBtn?.addEventListener("click", handleResetAll);
     teImgUploadBtn?.addEventListener("click", () => teImgFile?.click());
     teImgFile?.addEventListener("change", async () => {
-      const file = teImgFile.files?.[0];
+      const files = Array.from(teImgFile.files || []);
       const stageId = selectedStageId;
       teImgFile.value = "";
-      if (!file || !selectedStageId) return;
+      if (!files.length || !stageId) return;
       if (teImgUploadBtn) teImgUploadBtn.disabled = true;
       try {
-        const dataUrl = await compressImageFile(file);
+        const remaining = 4 - getPageImages(stageId).length;
+        if (files.length > remaining) throw new Error(`เพิ่มได้อีก ${remaining} รูปต่อหน้านี้`);
+        const prepared = [];
+        for (const file of files) prepared.push(await compressImageFile(file));
         if (!draftBook?.stages.some((stage) => stage.id === stageId)) return;
-        draftStageImages[stageId] = dataUrl;
+        setPageImages(stageId, [...getPageImages(stageId), ...prepared]);
         updateStageImagePreview();
         renderEditorStageList();
         updateUnsavedIndicator();
         scheduleLivePreview();
-        const kb = Math.round((dataUrl.length * 0.75) / 1024);
-        showTeStatus(`เตรียมรูปภาพหน้านี้แล้ว (~${kb} KB) กด "บันทึกขึ้นระบบ" เพื่อเผยแพร่ให้นักเรียน`, true);
+        showTeStatus(`เพิ่ม ${prepared.length} รูปแล้ว กด "บันทึกขึ้นระบบ" เพื่อเผยแพร่`, true);
       } catch (err) {
         showTeStatus(String(err?.message || err), false);
       } finally {
-        if (teImgUploadBtn) teImgUploadBtn.disabled = false;
+        renderPageImageList();
       }
     });
     teImgRemoveBtn?.addEventListener("click", () => {
       if (!selectedStageId) return;
-      delete draftStageImages[selectedStageId];
+      setPageImages(selectedStageId, []);
       updateStageImagePreview();
       renderEditorStageList();
       updateUnsavedIndicator();

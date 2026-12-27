@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=dark-default-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=cms-v5" />
+  <link rel="stylesheet" href="auth.css?v=multi-image-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover" class="theme-dark cozy-lamp-room">
@@ -767,14 +767,15 @@
                         <span id="te-img-empty" class="te-img-empty">ใช้ภาพเดิมของระบบ</span>
                       </div>
                       <div class="te-img-controls">
-                        <input id="te-img-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                        <input id="te-img-file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />
                         <div class="te-img-btns">
-                          <button id="te-img-upload-btn" class="pill-btn small" type="button">อัปโหลดรูปภาพ</button>
-                          <button id="te-img-remove-btn" class="pill-btn danger small" type="button" disabled>ใช้ภาพเดิม</button>
+                          <button id="te-img-upload-btn" class="pill-btn small" type="button">เพิ่มรูปภาพ</button>
+                          <button id="te-img-remove-btn" class="pill-btn danger small" type="button" disabled>ล้างรูปทั้งหมด</button>
                         </div>
-                        <p class="te-img-hint">รองรับ JPG, PNG, WebP (รักษาพื้นหลังโปร่งใส) ระบบจะย่อและบีบอัดให้อัตโนมัติ แสดงเฉพาะหน้าขวาในโหมดหนังสือปกติ</p>
+                        <p class="te-img-hint">เพิ่มได้สูงสุด 4 รูปต่อหน้า รองรับ JPG, PNG, WebP รูปจะแสดงเป็นชุดในโหมดหนังสือปกติ</p>
                       </div>
                     </div>
+                    <div id="te-img-list" class="te-img-list"></div>
                   </fieldset>
 
                   <fieldset class="te-section">
@@ -976,12 +977,12 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="content-data.js?v=title-1"></script>
   <script src="artwork.js?v=p1-nb-1"></script>
-  <script src="artwork-thai-book.js?v=p17-p24-cutouts-1"></script>
+  <script src="artwork-thai-book.js?v=multi-image-1"></script>
   <script src="stage-map.js?v=cms-v2"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=editor-performance-1"></script>
-  <script src="app.js?v=render-performance-1"></script>
+  <script src="auth.js?v=multi-image-1"></script>
+  <script src="app.js?v=multi-image-1"></script>
 </body>
 </html>

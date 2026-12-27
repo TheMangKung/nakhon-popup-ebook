@@ -105,6 +105,32 @@
   };
 
   const paperImgCache = new Map();
+  const paperCollageCache = new Map();
+
+  function makePaperCollage(images) {
+    const key = images.map((img) => img.src).join("|");
+    if (paperCollageCache.has(key)) return paperCollageCache.get(key);
+    const canvas = makeCanvas(670, images.length === 2 ? 440 : 540);
+    const ctx = canvas.getContext("2d");
+    const rows = Math.ceil(images.length / 2);
+    const gap = 12;
+    const cellW = (canvas.width - gap) / 2;
+    const cellH = (canvas.height - gap * (rows - 1)) / rows;
+    images.forEach((img, i) => {
+      const row = Math.floor(i / 2);
+      const count = Math.min(2, images.length - row * 2);
+      const x = count === 1 ? (canvas.width - cellW) / 2 : (i % 2) * (cellW + gap);
+      const y = row * (cellH + gap);
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const ratio = Math.min(cellW / w, cellH / h);
+      const dw = w * ratio, dh = h * ratio;
+      ctx.drawImage(img, x + (cellW - dw) / 2, y + (cellH - dh) / 2, dw, dh);
+    });
+    if (paperCollageCache.size >= 12) paperCollageCache.delete(paperCollageCache.keys().next().value);
+    paperCollageCache.set(key, canvas);
+    return canvas;
+  }
 
   function loadPaperImageEntry(dataUrl, onReady) {
     let entry = paperImgCache.get(dataUrl);
@@ -319,6 +345,15 @@
       }
     }
 
+    const extras = Array.isArray(stage.paperExtras) ? stage.paperExtras
+      .filter((url) => typeof url === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(url)).slice(0, 3) : [];
+    if (isCustomImg && extras.length) {
+      const entries = extras.map((url) => loadPaperImageEntry(url, onImageReady));
+      if (entries.every((entry) => entry.ready || entry.error)) {
+        const images = [resolvedImg, ...entries.filter((entry) => entry.ready).map((entry) => entry.img)];
+        if (images.length > 1) resolvedImg = makePaperCollage(images);
+      }
+    }
     const imgW0 = resolvedImg ? (resolvedImg.naturalWidth || resolvedImg.width || 0) : 0;
     const imgH0 = resolvedImg ? (resolvedImg.naturalHeight || resolvedImg.height || 0) : 0;
     let customImgRect = null;

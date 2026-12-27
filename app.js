@@ -37,6 +37,9 @@
     const found = window.DEFAULT_BOOK_DATA.stages.find((s) => s.minigame);
     return found?.minigame ? clone(found.minigame) : null;
   };
+  function isPaperExtra(value) {
+    return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(value) && value.length <= 440000;
+  }
   const normalizePaperLayout = (raw) => window.BOOK_ARTWORK?.normalizePaperLayout
     ? window.BOOK_ARTWORK.normalizePaperLayout(raw)
     : undefined;
@@ -126,6 +129,7 @@
         quiz,
         minigame: resolvedMinigame,
         paperImage: typeof stage.paperImage === "string" ? stage.paperImage : "",
+        paperExtras: Array.isArray(stage.paperExtras) ? stage.paperExtras.filter(isPaperExtra).slice(0, 3) : [],
         paperLayout: normalizePaperLayout(stage.paperLayout),
         popupSceneConfig: {
           ...sceneConfig,
@@ -253,6 +257,7 @@
           quiz: minigame ? null : quiz,
           minigame,
           paperImage: typeof stagePaperImages[id] === "string" ? stagePaperImages[id] : "",
+          paperExtras: Array.isArray(raw?.paperExtras) ? raw.paperExtras.filter(isPaperExtra).slice(0, 3) : [],
           paperLayout: normalizePaperLayout(raw?.paperLayout),
           popupSceneConfig: {
             sceneKey: (typeof rawScene.sceneKey === "string" && rawScene.sceneKey.trim())
