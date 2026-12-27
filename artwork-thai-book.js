@@ -210,7 +210,7 @@
     const fontScale = ["auto", "sm", "md", "lg", "xl"].includes(r.fontScale) ? r.fontScale : "auto";
     const textAlign = ["left", "center", "right"].includes(r.textAlign) ? r.textAlign : "left";
     const quoteSide = ["auto", "left", "right-top"].includes(r.quoteSide) ? r.quoteSide : "auto";
-    const mode = ["auto", "wrap", "float", "hidden"].includes(img.mode) ? img.mode : "auto";
+    const mode = ["auto", "wrap", "float", "full", "hidden"].includes(img.mode) ? img.mode : "auto";
     return {
       fontScale,
       textAlign,
@@ -221,9 +221,10 @@
       image: {
         mode,
         side: img.side === 0 ? 0 : 1,
-        x: Number(clampNum(img.x, 0.08, 0.92, 0.5).toFixed(3)),
-        y: Number(clampNum(img.y, 0.16, 0.86, 0.58).toFixed(3)),
-        width: Number(clampNum(img.width, 0.18, 0.88, 0.56).toFixed(3))
+        pageCoords: true,
+        x: Number(clampNum(img.pageCoords ? img.x : (55 + 670 * clampNum(img.x, 0.08, 0.92, 0.5)) / 780, 0, 1, 0.5).toFixed(4)),
+        y: Number(clampNum(img.pageCoords ? img.y : (112 + 778 * clampNum(img.y, 0.16, 0.86, 0.58)) / 972, 0, 1, 0.58).toFixed(4)),
+        width: Number(clampNum(img.width, 0.18, 780 / 670, 0.56).toFixed(4))
       }
     };
   }
@@ -357,18 +358,20 @@
     const imgW0 = resolvedImg ? (resolvedImg.naturalWidth || resolvedImg.width || 0) : 0;
     const imgH0 = resolvedImg ? (resolvedImg.naturalHeight || resolvedImg.height || 0) : 0;
     let customImgRect = null;
-    if (resolvedImg && imgW0 > 0 && imgH0 > 0 && (layoutCfg.image.mode === "wrap" || layoutCfg.image.mode === "float")) {
-      const targetW = Math.round(lineWidth * layoutCfg.image.width);
-      const maxH = 560;
+    if (resolvedImg && imgW0 > 0 && imgH0 > 0 && layoutCfg.image.mode === "full") {
+      customImgRect = { side: layoutCfg.image.side, x: 0, y: 0, w: width, h: height, isCustom: true, full: true };
+    } else if (resolvedImg && imgW0 > 0 && imgH0 > 0 && (layoutCfg.image.mode === "wrap" || layoutCfg.image.mode === "float")) {
+      const targetW = Math.min(width, Math.round(lineWidth * layoutCfg.image.width));
+      const maxH = height;
       const ratio = Math.min(targetW / imgW0, maxH / imgH0);
       const drawW = Math.max(90, Math.round(imgW0 * ratio));
       const drawH = Math.max(60, Math.round(imgH0 * ratio));
-      const minCenterX = margin + drawW / 2;
-      const maxCenterX = width - margin - drawW / 2;
-      const minCenterY = 112 + drawH / 2;
-      const maxCenterY = 890 - drawH / 2;
-      const rawCx = margin + layoutCfg.image.x * lineWidth;
-      const rawCy = 112 + layoutCfg.image.y * (890 - 112);
+      const minCenterX = drawW / 2;
+      const maxCenterX = width - drawW / 2;
+      const minCenterY = drawH / 2;
+      const maxCenterY = height - drawH / 2;
+      const rawCx = layoutCfg.image.x * width;
+      const rawCy = layoutCfg.image.y * height;
       const cx = Math.max(minCenterX, Math.min(maxCenterX, rawCx));
       const cy = Math.max(minCenterY, Math.min(maxCenterY, rawCy));
       customImgRect = {
@@ -420,7 +423,8 @@
       const sides = {};
       const used = [pageTop, pageTop];
       const regions = [];
-      let side = 0;
+      const coveredSide = layoutCfg.image.mode === "full" && customImgRect ? customImgRect.side : -1;
+      let side = coveredSide === 0 ? 1 : 0;
       let overflow = false;
 
       const recordRegion = (s, field, x, y, w, h) => {
@@ -445,7 +449,11 @@
           forceSide = null
         } = opts;
         if (!String(text || "").trim()) return;
-        if (forceSide === 0 || forceSide === 1) side = forceSide;
+        if (forceSide === 0 || forceSide === 1) side = forceSide === coveredSide ? 1 - forceSide : forceSide;
+        if (side === coveredSide) {
+          if (side === 0) side = 1;
+          else { overflow = true; return; }
+        }
         const indent = bullet ? 25 : 0;
         const tokens = tokenizeStyledWords(text, baseBold, baseItalic);
         let idx = 0;
@@ -454,7 +462,7 @@
         while (idx < tokens.length && guard < 400) {
           guard++;
           if (used[side] + leading > pageEnd) {
-            if (side === 1 || forceSide !== null) {
+            if (side === 1 || forceSide !== null || coveredSide === 1) {
               overflow = true;
               return;
             }
@@ -600,6 +608,12 @@
 
     for (const [side, ctx] of contexts.entries()) {
       ctx.scale(scale, scale);
+      if (finalImgRect?.full && finalImgRect.side === side && resolvedImg) {
+        const ratio = Math.max(width / imgW0, height / imgH0);
+        const sw = width / ratio, sh = height / ratio;
+        ctx.drawImage(resolvedImg, (imgW0 - sw) / 2, (imgH0 - sh) / 2, sw, sh, 0, 0, width, height);
+        continue;
+      }
       const paper = ctx.createLinearGradient(side === 0 ? 0 : width, 0, side === 0 ? width : 0, 0);
       paper.addColorStop(0, "#fffaf1");
       paper.addColorStop(0.88, "#f9f0e5");

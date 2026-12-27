@@ -932,19 +932,20 @@
                       ข้อความล้นหน้ากระดาษ ลองลดขนาดตัวอักษรหรือแบ่งเป็นหน้าใหม่
                     </div>
                   </div>
-                  <p class="te-preview-tip">คลิกข้อความบนหน้าเพื่อแก้ช่องนั้นทันที · ลากกรอบรูปเพื่อย้ายไปหน้าซ้ายหรือขวาได้เลย</p>
+                  <p class="te-preview-tip">คลิกข้อความเพื่อแก้ไข · ลากกรอบรูปเพื่อย้าย หรือลากมุมเพื่อขยาย · เลือก “เต็มหน้า” เพื่อให้รูปคลุมหน้ากระดาษ โดยอาจครอปขอบรูป</p>
 
                   <div class="te-img-layout-bar">
                     <div class="te-img-mode-group" role="group" aria-label="โหมดการวางรูปภาพ">
                       <button type="button" class="te-seg-btn is-sm" data-te-img-mode="auto" aria-pressed="true">อัตโนมัติ</button>
                       <button type="button" class="te-seg-btn is-sm" data-te-img-mode="wrap" aria-pressed="false">ตัดคำหลบรูป</button>
                       <button type="button" class="te-seg-btn is-sm" data-te-img-mode="float" aria-pressed="false">ลอยอิสระ</button>
+                      <button type="button" class="te-seg-btn is-sm" data-te-img-mode="full" aria-pressed="false">เต็มหน้า</button>
                       <button type="button" class="te-seg-btn is-sm" data-te-img-mode="hidden" aria-pressed="false">ซ่อนรูป</button>
                     </div>
                     <div class="te-img-width-row">
                       <span>ขนาดรูป</span>
-                      <input id="te-img-width-range" type="range" min="18" max="88" value="56" />
-                      <strong id="te-img-width-val">56%</strong>
+                      <input id="te-img-width-range" type="range" min="16" max="100" value="48" />
+                      <strong id="te-img-width-val">48%</strong>
                     </div>
                     <div class="te-img-quick-btns">
                       <button id="te-img-left-btn" class="pill-btn small" type="button">ไปหน้าซ้าย</button>
@@ -982,13 +983,13 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="content-data.js?v=title-2"></script>
   <script src="artwork.js?v=original-cover-4"></script>
-  <script src="artwork-thai-book.js?v=chapter-titles-1"></script>
+  <script src="artwork-thai-book.js?v=full-page-images-1"></script>
   <script src="stage-map.js?v=cms-v2"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="book-merge.js?v=1"></script>
-  <script src="auth.js?v=collaboration-1"></script>
+  <script src="auth.js?v=full-page-images-1"></script>
   <script src="app.js?v=chapter-titles-1"></script>
 </body>
 </html>

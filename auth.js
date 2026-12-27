@@ -1015,7 +1015,7 @@
     if (teColorBody) teColorBody.value = cfg.bodyColor;
     if (teColorAccent) teColorAccent.value = cfg.accentColor;
     teImgModeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teImgMode === cfg.image.mode)));
-    const pct = Math.round(cfg.image.width * 100);
+    const pct = cfg.image.mode === "full" ? 100 : Math.round(cfg.image.width * 670 / 780 * 100);
     if (teImgWidthRange) teImgWidthRange.value = String(pct);
     if (teImgWidthVal) teImgWidthVal.textContent = `${pct}%`;
   }
@@ -1203,9 +1203,9 @@
       if (lastPreviewMeta.imageRect && cfg.image.mode === "auto") {
         const r = lastPreviewMeta.imageRect;
         cfg.image.side = r.side;
-        cfg.image.x = Number(Math.max(0.08, Math.min(0.92, (r.x + r.w / 2 - 55) / 670)).toFixed(3));
-        cfg.image.y = Number(Math.max(0.16, Math.min(0.86, (r.y + r.h / 2 - 112) / (890 - 112))).toFixed(3));
-        cfg.image.width = Number(Math.max(0.18, Math.min(0.88, r.w / 670)).toFixed(3));
+        cfg.image.x = Number(Math.max(0, Math.min(1, (r.x + r.w / 2) / 780)).toFixed(4));
+        cfg.image.y = Number(Math.max(0, Math.min(1, (r.y + r.h / 2) / 972)).toFixed(4));
+        cfg.image.width = Number(Math.max(0.18, Math.min(780 / 670, r.w / 670)).toFixed(4));
       }
       cfg.image.mode = "wrap";
     }
@@ -2361,6 +2361,14 @@
         if ((nextMode === "wrap" || nextMode === "float") && cfg.image.mode === "auto" && lastPreviewMeta.imageRect) {
           promoteImageModeToWrap(cfg);
         }
+        if (nextMode === "full" && cfg.image.mode === "auto" && lastPreviewMeta.imageRect) {
+          cfg.image.side = lastPreviewMeta.imageRect.side;
+        }
+        if (cfg.image.mode === "full" && (nextMode === "wrap" || nextMode === "float")) {
+          cfg.image.width = 780 / 670;
+          cfg.image.x = 0.5;
+          cfg.image.y = 0.5;
+        }
         cfg.image.mode = nextMode;
         syncLayoutControlsFromStage(st);
         scheduleLivePreview();
@@ -2372,8 +2380,9 @@
       if (!st) return;
       const cfg = ensureStagePaperLayout(st);
       promoteImageModeToWrap(cfg);
-      const pct = Math.max(18, Math.min(88, Number(teImgWidthRange.value) || 56));
-      cfg.image.width = Number((pct / 100).toFixed(3));
+      if (cfg.image.mode === "full") cfg.image.mode = "float";
+      const pct = Math.max(16, Math.min(100, Number(teImgWidthRange.value) || 56));
+      cfg.image.width = Number((pct / 100 * 780 / 670).toFixed(4));
       if (teImgWidthVal) teImgWidthVal.textContent = `${pct}%`;
       syncLayoutControlsFromStage(st);
       scheduleLivePreview();
@@ -2474,6 +2483,7 @@
       e.stopPropagation();
       const cfg = ensureStagePaperLayout(st);
       promoteImageModeToWrap(cfg);
+      if (cfg.image.mode === "full") cfg.image.mode = "float";
       imgDragState = {
         type: "resize",
         pointerId: e.pointerId,
@@ -2494,18 +2504,18 @@
         const dx = ((e.clientX - imgDragState.startX) / imgDragState.stageW) * 1560;
         const dy = ((e.clientY - imgDragState.startY) / imgDragState.stageH) * 972;
         if (Math.abs(dx) > 2 || Math.abs(dy) > 2) imgDragState.moved = true;
-        const spreadX = Math.max(55, Math.min(1505, imgDragState.origCenterSpreadX + dx));
-        const spreadY = Math.max(120, Math.min(880, imgDragState.origCenterY + dy));
+        const spreadX = Math.max(0, Math.min(1559, imgDragState.origCenterSpreadX + dx));
+        const spreadY = Math.max(0, Math.min(972, imgDragState.origCenterY + dy));
         const side = spreadX >= 780 ? 1 : 0;
         const localX = side === 1 ? spreadX - 780 : spreadX;
         cfg.image.side = side;
-        cfg.image.x = Number(Math.max(0.08, Math.min(0.92, (localX - 55) / 670)).toFixed(3));
-        cfg.image.y = Number(Math.max(0.16, Math.min(0.86, (spreadY - 112) / (890 - 112))).toFixed(3));
+        cfg.image.x = Number(Math.max(0, Math.min(1, localX / 780)).toFixed(4));
+        cfg.image.y = Number(Math.max(0, Math.min(1, spreadY / 972)).toFixed(4));
       } else {
         const dx = ((e.clientX - imgDragState.startX) / imgDragState.stageW) * 1560;
         if (Math.abs(dx) > 2) imgDragState.moved = true;
-        const nextW = Math.max(120, Math.min(670 * 0.88, imgDragState.origW + dx));
-        cfg.image.width = Number(Math.max(0.18, Math.min(0.88, nextW / 670)).toFixed(3));
+        const nextW = Math.max(125, Math.min(780, imgDragState.origW + dx));
+        cfg.image.width = Number(Math.max(0.18, Math.min(780 / 670, nextW / 670)).toFixed(4));
       }
       syncLayoutControlsFromStage(st);
       scheduleLivePreview();
