@@ -12,9 +12,9 @@
   />
   <link rel="stylesheet" href="styles.css?v=fondue-1" />
   <link rel="stylesheet" href="game.css?v=fondue-1" />
-  <link rel="stylesheet" href="storybook.css?v=btn-1" />
+  <link rel="stylesheet" href="storybook.css?v=clean-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=redesign-1" />
+  <link rel="stylesheet" href="auth.css?v=clean-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover">
@@ -111,16 +111,49 @@
 
   <main id="cover-lobby" class="cover-lobby" aria-labelledby="cover-title">
     <header class="cover-header">
-      <span class="cover-mark" aria-hidden="true">สมุดภาพเมืองคอน</span>
+      <span class="cover-mark" aria-hidden="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none">
+          <path d="M12 3 13.4 8.6 15.2 14H8.8L10.6 8.6 12 3Z" fill="#C68B2C"/>
+          <path d="M7.2 16C7.2 13.1 9.3 11.4 12 11.4C14.7 11.4 16.8 13.1 16.8 16V17.2H7.2V16Z" fill="#C68B2C"/>
+          <rect x="5" y="17.2" width="14" height="2" rx="0.8" fill="#A66F1E"/>
+          <rect x="3.5" y="19.2" width="17" height="2" rx="0.8" fill="#8C5B16"/>
+        </svg>
+        <span>สมุดภาพเมืองคอน</span>
+      </span>
       <div class="cover-controls">
         <button class="cover-map-btn reading-lamp" type="button" aria-label="ไฟอ่านหนังสือ" aria-pressed="true">
           <span aria-hidden="true">◐</span><span class="lamp-label">ไฟอ่านหนังสือ</span>
         </button>
         <button id="student-profile-pill" class="cover-map-btn student-profile-pill" type="button" hidden></button>
-        <button id="cover-leaderboard-btn" class="cover-map-btn" type="button" title="ดูกระดานอันดับ Top 10">🏆 อันดับ</button>
-        <button id="cover-teacher-btn" class="cover-map-btn" type="button" title="หน้าสำหรับคุณครู">👩‍🏫 ครู</button>
+        <button id="cover-leaderboard-btn" class="cover-map-btn" type="button" title="ดูกระดานอันดับ Top 10">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          <span>อันดับ</span>
+        </button>
+        <button id="cover-teacher-btn" class="cover-map-btn" type="button" title="หน้าสำหรับคุณครู">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>ครู</span>
+        </button>
         <button id="cover-mascot-btn" class="cover-map-btn" type="button" aria-pressed="true">ซ่อนน้องมังคุด</button>
-        <button id="cover-map-btn" class="cover-map-btn" type="button">แผนที่ด่าน <span aria-hidden="true">↗</span></button>
+        <button id="cover-map-btn" class="cover-map-btn" type="button">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+            <line x1="9" y1="3" x2="9" y2="18"/>
+            <line x1="15" y1="6" x2="15" y2="21"/>
+          </svg>
+          <span>แผนที่ด่าน</span>
+        </button>
       </div>
     </header>
     <button id="cover-fallback-btn" class="cover-fallback" type="button" hidden aria-label="เปิดหนังสือ ณ ฅอนแห่งศรัทธา">
@@ -132,8 +165,10 @@
         <p id="cover-subtitle">มนตราบรมมหาธาตุ</p>
       </div>
       <div id="cover-progress-box" class="cover-progress-box" aria-live="polite">
-        <div class="cover-progress-head">
-          <span id="cover-progress-text">อ่านแล้ว 0/24 · 🏆 0 · ★ 0/36</span>
+        <div class="cover-progress-stats">
+          <div class="cover-stat"><span>อ่านแล้ว</span><strong id="cover-stat-read">0/24</strong></div>
+          <div class="cover-stat"><span>คะแนน</span><strong id="cover-stat-score">0</strong></div>
+          <div class="cover-stat"><span>ดาวสะสม</span><strong id="cover-stat-stars">0/36</strong></div>
         </div>
         <div class="cover-progress-track">
           <div id="cover-progress-fill" class="cover-progress-fill"></div>
@@ -143,8 +178,8 @@
         <button data-reading-mode="paper" type="button" aria-pressed="false">หนังสือปกติ</button>
         <button data-reading-mode="popup" type="button" aria-pressed="true">ป๊อปอัป 3D</button>
       </div>
-      <button id="cover-start-btn" class="cover-start-btn" type="button">เปิดหนังสือ <span aria-hidden="true">→</span></button>
-      <p class="cover-gesture-hint"><span>ลากเพื่อหมุน</span> <span class="cover-wheel-hint">· เลื่อนล้อเมาส์เพื่อซูม</span><span class="cover-touch-hint">· ใช้สองนิ้วเพื่อซูม</span></p>
+      <button id="cover-start-btn" class="cover-start-btn" type="button">เปิดหนังสือ</button>
+      <p class="cover-gesture-hint"><span>ลากเพื่อหมุน</span> <span class="cover-wheel-hint">/ เลื่อนล้อเมาส์เพื่อซูม</span><span class="cover-touch-hint">/ ใช้สองนิ้วเพื่อซูม</span></p>
     </div>
   </main>
   <main id="map-lobby" class="map-lobby" aria-labelledby="map-title">
@@ -185,7 +220,7 @@
           <p id="map-next-index"></p>
           <strong id="map-next-title"></strong>
         </div>
-        <button id="map-resume" class="accent-btn" type="button">เริ่มด่าน 1 <span aria-hidden="true">→</span></button>
+        <button id="map-resume" class="accent-btn" type="button">เริ่มด่าน 1</button>
       </div>
       <ul class="map-legend" aria-label="สถานะด่าน">
         <li><span class="legend-current"></span>เปิดให้อ่าน</li>
@@ -221,9 +256,26 @@
     </div>
     <div class="hud-top-right">
       <button id="kahoot-hud" class="kahoot-hud" type="button" title="คะแนน คอมโบ และดาวสะสม" aria-live="polite">
-        <span id="hud-score" class="hud-stat hud-score">🏆 0</span>
-        <span id="hud-streak" class="hud-stat hud-streak" hidden>🔥 x0</span>
-        <span id="hud-stars" class="hud-stat hud-stars">★ 0/36</span>
+        <span id="hud-score" class="hud-stat hud-score">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          <span class="hud-val">0</span>
+        </span>
+        <span id="hud-streak" class="hud-stat hud-streak" hidden>
+          <span class="hud-val">x0</span>
+        </span>
+        <span id="hud-stars" class="hud-stat hud-stars">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.5l2.86 5.8 6.4.93-4.63 4.51 1.09 6.37L12 17.1l-5.72 3.01 1.09-6.37-4.63-4.51 6.4-.93L12 2.5z"/>
+          </svg>
+          <span class="hud-val">0/36</span>
+        </span>
       </button>
       <button class="pill-btn reading-lamp paper-lamp" type="button" aria-label="ไฟอ่านหนังสือ" aria-pressed="true">
         <span aria-hidden="true">◐</span><span class="lamp-label">ไฟอ่านหนังสือ</span>
@@ -237,8 +289,26 @@
             <button id="fullscreen-btn" class="pill-btn" type="button">เต็มจอ</button>
             <button id="mascot-toggle-btn" class="pill-btn" type="button" aria-pressed="true">ซ่อนน้องมังคุด</button>
             <button id="sfx-toggle-btn" class="pill-btn" type="button" aria-pressed="true">เสียงเกม: เปิด</button>
-            <button id="reader-leaderboard-btn" class="pill-btn" type="button">🏆 กระดานอันดับ</button>
-            <button id="reader-teacher-btn" class="pill-btn" type="button">👩‍🏫 หน้าสำหรับครู</button>
+            <button id="reader-leaderboard-btn" class="pill-btn" type="button">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                <path d="M4 22h16"/>
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+              </svg>
+              <span>กระดานอันดับ</span>
+            </button>
+            <button id="reader-teacher-btn" class="pill-btn" type="button">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <span>หน้าสำหรับครู</span>
+            </button>
             <button id="reader-profile-btn" class="pill-btn" type="button">ข้อมูลนักเรียน</button>
             <button id="reader-logout-btn" class="pill-btn danger" type="button">ออกจากระบบ</button>
             <button id="reset-progress-btn" class="pill-btn danger" type="button">เริ่มเล่นใหม่</button>
@@ -267,7 +337,14 @@
       <div id="lesson-article" class="story-col" role="region" aria-label="บทอ่าน" tabindex="0">
         <div class="story-article-tools">
           <h2 id="story-title" class="story-title" tabindex="-1"></h2>
-          <button id="sheet-speak-btn" class="speak-btn small" type="button" aria-pressed="false">🔊 ฟังเสียง</button>
+          <button id="sheet-speak-btn" class="speak-btn small" type="button" aria-pressed="false">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <span class="btn-label">ฟังเสียง</span>
+          </button>
         </div>
         <p id="story-subtitle" class="story-subtitle"></p>
         <blockquote id="story-quote" class="story-quote"></blockquote>
@@ -284,11 +361,18 @@
           <div id="challenge-card" class="challenge-card">
             <div class="quiz-head-row">
               <h3 id="challenge-title" class="challenge-eyebrow" tabindex="-1">ตอบควิซ</h3>
-              <button id="quiz-speak-btn" class="speak-btn small" type="button" aria-pressed="false">🔊 ฟังโจทย์</button>
+              <button id="quiz-speak-btn" class="speak-btn small" type="button" aria-pressed="false">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+                <span class="btn-label">ฟังโจทย์</span>
+              </button>
             </div>
             <div id="quiz-timer-wrap" class="quiz-timer-wrap" aria-label="แถบเวลาโบนัสตอบไว">
               <div class="quiz-timer-track"><div id="quiz-timer-fill" class="quiz-timer-fill"></div></div>
-              <span id="quiz-timer-label" class="quiz-timer-label">⚡ โบนัสตอบไว +500</span>
+              <span id="quiz-timer-label" class="quiz-timer-label">โบนัสตอบไว +500</span>
             </div>
             <p id="challenge-prompt" class="challenge-prompt"></p>
             <div id="challenge-options" class="challenge-options"></div>
@@ -328,7 +412,6 @@
   <!-- การ์ดคำอธิบายเมื่อแตะวัตถุบนฉาก 3D -->
   <aside id="spotlight-card" class="spotlight-card" hidden aria-live="polite">
     <button id="spotlight-close-btn" class="close-btn small" type="button" aria-label="ปิด">×</button>
-    <p class="spotlight-kicker">รายละเอียดในฉาก</p>
     <h3 id="spotlight-title" class="spotlight-title"></h3>
     <p id="spotlight-note" class="spotlight-note"></p>
     <button id="spotlight-speak-btn" class="pill-btn small" type="button">ฟังเสียงอ่านไทย</button>
@@ -350,8 +433,21 @@
       <div class="popup-dock-meta">
         <span id="popup-dock-chip" class="story-chip"></span>
         <span id="popup-dock-page" class="popup-dock-page"></span>
-        <button id="popup-speak-btn" class="speak-btn small" type="button" aria-pressed="false" title="ฟังเสียงอ่านภาษาไทย">🔊 ฟังเสียง</button>
-        <button id="popup-replay-minigame-btn" class="speak-btn small replay-mg-btn" type="button" hidden>🥄 เล่นมินิเกมซ้ำ</button>
+        <button id="popup-speak-btn" class="speak-btn small" type="button" aria-pressed="false" title="ฟังเสียงอ่านภาษาไทย">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <span class="btn-label">ฟังเสียง</span>
+        </button>
+        <button id="popup-replay-minigame-btn" class="speak-btn small replay-mg-btn" type="button" hidden>
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>เล่นมินิเกมซ้ำ</span>
+        </button>
         <span id="popup-dock-stars" class="popup-dock-stars" hidden></span>
       </div>
       <div id="popup-dock-scroll" class="popup-dock-scroll" tabindex="0" aria-label="เนื้อหาบทอ่าน">
@@ -392,9 +488,18 @@
 
   <dialog id="victory-modal" class="victory-modal" aria-labelledby="victory-title">
     <div class="victory-card">
-      <div class="victory-trophy" aria-hidden="true">🏆</div>
-      <h2 id="victory-title">เก่งมาก! ผ่านครบ 12 ควิซแล้ว!</h2>
-      <p class="victory-sub">น้องมังคุดภูมิใจในตัวหนูมากเลย! มาดูรางวัลกัน</p>
+      <div class="victory-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#C68B2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+      </div>
+      <h2 id="victory-title">ผ่านครบ 12 ควิซแล้ว</h2>
+      <p class="victory-sub">สะสมครบทุกด่านในสมุดภาพเมืองคอนแล้ว</p>
       <div class="victory-stats">
         <div class="victory-stat">
           <strong id="victory-score">0</strong>
@@ -410,8 +515,25 @@
         </div>
       </div>
       <div class="victory-actions">
-        <button id="victory-map-btn" class="accent-btn" type="button">ไปดูแผนที่ 🗺️</button>
-        <button id="victory-leaderboard-btn" class="pill-btn" type="button">🏆 ดูอันดับ</button>
+        <button id="victory-map-btn" class="accent-btn" type="button">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+            <line x1="9" y1="3" x2="9" y2="18"/>
+            <line x1="15" y1="6" x2="15" y2="21"/>
+          </svg>
+          <span>ไปดูแผนที่</span>
+        </button>
+        <button id="victory-leaderboard-btn" class="pill-btn" type="button">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          <span>ดูอันดับ</span>
+        </button>
         <button id="victory-close-btn" class="pill-btn" type="button">ปิด</button>
       </div>
     </div>
@@ -422,11 +544,17 @@
     <div class="app-modal-card leaderboard-card">
       <div class="app-modal-head">
         <div>
-          <h2 id="leaderboard-title">🏆 กระดานอันดับ Top 10</h2>
+          <h2 id="leaderboard-title">กระดานอันดับ Top 10</h2>
           <p class="app-modal-sub">จัดอันดับตามคะแนนรวมและดาวสะสม (ซ่อนนามสกุลและอีเมลเพื่อความเป็นส่วนตัว)</p>
         </div>
         <div class="app-modal-head-actions">
-          <button id="leaderboard-refresh-btn" class="pill-btn small" type="button">รีเฟรช ↻</button>
+          <button id="leaderboard-refresh-btn" class="pill-btn small" type="button">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            <span>รีเฟรช</span>
+          </button>
           <button id="leaderboard-close-btn" class="close-btn" type="button" aria-label="ปิดกระดานอันดับ">×</button>
         </div>
       </div>
@@ -439,7 +567,7 @@
     <div class="app-modal-card teacher-card">
       <div class="app-modal-head">
         <div>
-          <h2 id="teacher-title">👩‍🏫 หน้าสำหรับคุณครู</h2>
+          <h2 id="teacher-title">หน้าสำหรับคุณครู</h2>
           <p class="app-modal-sub">ดูรายชื่อ คะแนน ดาวสะสม และดาวน์โหลดเป็นไฟล์ Excel (CSV)</p>
         </div>
         <button id="teacher-close-btn" class="close-btn" type="button" aria-label="ปิดหน้าสำหรับครู">×</button>
@@ -459,8 +587,21 @@
           <div class="teacher-toolbar">
             <input id="teacher-search-input" type="search" placeholder="ค้นหาชื่อ / ชั้น / โรงเรียน..." aria-label="ค้นหารายชื่อนักเรียน" />
             <div class="teacher-toolbar-actions">
-              <button id="teacher-refresh-btn" class="pill-btn small" type="button">รีเฟรช ↻</button>
-              <button id="teacher-export-btn" class="accent-btn small" type="button">📥 ดาวน์โหลด Excel (CSV)</button>
+              <button id="teacher-refresh-btn" class="pill-btn small" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                <span>รีเฟรช</span>
+              </button>
+              <button id="teacher-export-btn" class="accent-btn small" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>ดาวน์โหลด Excel (CSV)</span>
+              </button>
               <button id="teacher-lock-btn" class="pill-btn small" type="button">ล็อกออก</button>
             </div>
           </div>
@@ -493,11 +634,11 @@
   <script src="content-data.js?v=ux-1"></script>
   <script src="artwork.js?v=fondue-1"></script>
   <script src="artwork-thai-book.js?v=fondue-1"></script>
-  <script src="stage-map.js?v=island-1"></script>
+  <script src="stage-map.js?v=clean-1"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=redesign-1"></script>
-  <script src="app.js?v=anim-1"></script>
+  <script src="auth.js?v=clean-1"></script>
+  <script src="app.js?v=clean-1"></script>
 </body>
 </html>

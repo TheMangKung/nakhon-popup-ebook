@@ -91,8 +91,8 @@
       const caption = button.querySelector(".stop-caption");
       const hasChallenge = Boolean(stage.quiz || stage.minigame);
       caption.textContent = hasChallenge
-        ? (status === "completed" ? `${count} ★` : status === "unlocked" ? (stage.minigame ? "มินิเกม 🥄" : "ควิซ") : "")
-        : (status === "completed" ? "✓" : "");
+        ? (status === "completed" ? `${count} ดาว` : status === "unlocked" ? (stage.minigame ? "มินิเกม" : "ควิซ") : "")
+        : (status === "completed" ? "ผ่าน" : "");
       caption.hidden = status === "locked" || !caption.textContent;
 
       button.querySelector(".stop-title").textContent = `${index + 1}. ${stage.title}`;
@@ -115,9 +115,9 @@
     figures[1].textContent = `${quizPassed}/${quizStages.length}`;
     figures[2].textContent = `${totalStars}/${quizStages.length * 3}`;
 
-    resume.textContent = allDone ? "ทบทวนด่านสุดท้าย →" :
-      (readCount > 0 || quizPassed > 0) ? `ไปด่าน ${resumeIndex + 1} →` : "เริ่มด่าน 1 →";
-    document.getElementById("map-next-index").textContent = allDone ? "อ่านครบทุกด่านแล้ว" : `ด่านถัดไป · หน้า ${resumeIndex + 1}`;
+    resume.textContent = allDone ? "ทบทวนด่านสุดท้าย" :
+      (readCount > 0 || quizPassed > 0) ? `ไปด่าน ${resumeIndex + 1}` : "เริ่มด่าน 1";
+    document.getElementById("map-next-index").textContent = allDone ? "อ่านครบทุกด่านแล้ว" : `ด่านถัดไป (หน้า ${resumeIndex + 1})`;
     document.getElementById("map-next-title").textContent = stages[resumeIndex].title;
     resume.onclick = () => onSelect(resumeIndex);
   }

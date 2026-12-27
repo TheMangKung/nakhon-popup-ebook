@@ -373,18 +373,17 @@
       const { data, error } = await client.rpc("get_leaderboard", { limit_rows: 10 });
       if (error) throw error;
       if (!Array.isArray(data) || !data.length) {
-        lbBody.innerHTML = '<div class="lb-empty">ยังไม่มีคะแนนในกระดานอันดับ มาเป็นคนแรกกันเลย! 🏆</div>';
+        lbBody.innerHTML = '<div class="lb-empty">ยังไม่มีคะแนนในกระดานอันดับ มาเป็นคนแรกกันเลย</div>';
         return;
       }
       const list = document.createElement("div");
       list.className = "lb-list";
-      const medals = ["🥇", "🥈", "🥉"];
       data.forEach((row) => {
         const el = document.createElement("div");
         el.className = "lb-row" + (row.is_me ? " is-me" : "");
         const rank = document.createElement("div");
-        rank.className = "lb-rank";
-        rank.textContent = row.rank <= 3 ? medals[row.rank - 1] : `#${row.rank}`;
+        rank.className = "lb-rank" + (row.rank >= 1 && row.rank <= 3 ? ` is-top-${row.rank}` : "");
+        rank.textContent = String(row.rank);
         const info = document.createElement("div");
         info.className = "lb-info";
         const name = document.createElement("div");
@@ -392,11 +391,11 @@
         name.textContent = `${row.display_name}${row.is_me ? " (คุณ)" : ""}`;
         const meta = document.createElement("div");
         meta.className = "lb-meta";
-        meta.textContent = `${row.grade || "-"} · ${row.school || "-"}`;
+        meta.textContent = `${row.grade || "-"} / ${row.school || "-"}`;
         info.append(name, meta);
         const stars = document.createElement("div");
         stars.className = "lb-stars";
-        stars.textContent = `★ ${row.stars_total || 0}/36`;
+        stars.textContent = `${row.stars_total || 0}/36 ดาว`;
         const score = document.createElement("div");
         score.className = "lb-score";
         score.textContent = `${Number(row.score || 0).toLocaleString("th-TH")}`;

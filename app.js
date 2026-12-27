@@ -360,11 +360,18 @@
 
   let activeSpeakBtn = null;
   let activeSpeakLabel = "";
+  function setSpeakBtnLabel(btn, text) {
+    if (!btn) return;
+    const label = btn.querySelector(".btn-label");
+    if (label) label.textContent = text;
+    else btn.textContent = text;
+  }
+
   function stopSpeakThai() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     if (activeSpeakBtn) {
       activeSpeakBtn.setAttribute("aria-pressed", "false");
-      activeSpeakBtn.textContent = activeSpeakLabel || "🔊 ฟังเสียง";
+      setSpeakBtnLabel(activeSpeakBtn, activeSpeakLabel || "ฟังเสียง");
       activeSpeakBtn = null;
       activeSpeakLabel = "";
     }
@@ -379,7 +386,7 @@
     window.speechSynthesis.speak(u);
   }
 
-  function toggleSpeakThai(text, btn, idleLabel = "🔊 ฟังเสียง") {
+  function toggleSpeakThai(text, btn, idleLabel = "ฟังเสียง") {
     if (!("speechSynthesis" in window) || !text) return;
     if (activeSpeakBtn === btn) {
       stopSpeakThai();
@@ -392,11 +399,11 @@
     activeSpeakBtn = btn;
     activeSpeakLabel = idleLabel;
     btn.setAttribute("aria-pressed", "true");
-    btn.textContent = "⏹ หยุดฟัง";
+    setSpeakBtnLabel(btn, "หยุดฟัง");
     const done = () => {
       if (activeSpeakBtn === btn) {
         btn.setAttribute("aria-pressed", "false");
-        btn.textContent = idleLabel;
+        setSpeakBtnLabel(btn, idleLabel);
         activeSpeakBtn = null;
         activeSpeakLabel = "";
       }
@@ -464,7 +471,7 @@
     quizTimerStart = performance.now();
     kahootEls.timerFill.classList.remove("is-relaxed");
     kahootEls.timerFill.style.width = "100%";
-    kahootEls.timerLabel.textContent = "⚡ โบนัสตอบไว +500";
+    kahootEls.timerLabel.textContent = "โบนัสตอบไว +500";
     quizTimerId = setInterval(() => {
       const elapsed = performance.now() - quizTimerStart;
       const ratio = Math.max(0, 1 - elapsed / QUIZ_BONUS_MS);
@@ -472,11 +479,11 @@
       if (ratio <= 0) {
         stopQuizTimer();
         kahootEls.timerFill.classList.add("is-relaxed");
-        kahootEls.timerLabel.textContent = "ตอบได้เรื่อย ๆ เลยนะ! (+500)";
+        kahootEls.timerLabel.textContent = "ตอบได้เรื่อย ๆ (+500)";
       } else {
         const bonus = Math.round(500 * ratio);
         kahootEls.timerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
-        kahootEls.timerLabel.textContent = `⚡ โบนัส +${bonus}`;
+        kahootEls.timerLabel.textContent = `โบนัส +${bonus}`;
       }
     }, 100);
   }
@@ -490,26 +497,42 @@
   }
 
   function renderCoverProgress() {
-    const textEl = document.getElementById("cover-progress-text");
+    const readEl = document.getElementById("cover-stat-read");
+    const scoreEl = document.getElementById("cover-stat-score");
+    const starsEl = document.getElementById("cover-stat-stars");
     const fillEl = document.getElementById("cover-progress-fill");
-    if (!textEl || !fillEl) return;
     const total = state.data.stages.length;
     const read = countRead();
     const earned = totalStarsEarned();
     const maxStars = totalMaxStars();
-    textEl.textContent = `อ่านแล้ว ${read}/${total} · 🏆 ${state.score.toLocaleString("th-TH")} · ★ ${earned}/${maxStars}`;
-    const pct = total ? Math.round((earned / Math.max(1, maxStars)) * 100) : 0;
-    fillEl.style.width = `${pct}%`;
+    if (readEl) readEl.textContent = `${read}/${total}`;
+    if (scoreEl) scoreEl.textContent = state.score.toLocaleString("th-TH");
+    if (starsEl) starsEl.textContent = `${earned}/${maxStars}`;
+    if (fillEl) {
+      const pct = total ? Math.round((earned / Math.max(1, maxStars)) * 100) : 0;
+      fillEl.style.width = `${pct}%`;
+    }
   }
 
   function renderKahootHud() {
     if (!kahootEls.hud) return;
     const maxStars = totalMaxStars();
     const earned = totalStarsEarned();
-    kahootEls.score.textContent = `🏆 ${state.score.toLocaleString("th-TH")}`;
-    kahootEls.stars.textContent = `★ ${earned}/${maxStars}`;
+    const scoreVal = kahootEls.score.querySelector(".hud-val");
+    const starsVal = kahootEls.stars.querySelector(".hud-val");
+    const streakVal = kahootEls.streak.querySelector(".hud-val");
+    const scoreStr = state.score.toLocaleString("th-TH");
+    const starsStr = `${earned}/${maxStars}`;
+    const streakStr = `x${state.streak}`;
+    if (scoreVal) scoreVal.textContent = scoreStr;
+    else kahootEls.score.textContent = scoreStr;
+    if (starsVal) starsVal.textContent = starsStr;
+    else kahootEls.stars.textContent = starsStr;
     kahootEls.streak.hidden = state.streak < 1;
-    if (state.streak >= 1) kahootEls.streak.textContent = `🔥 x${state.streak}`;
+    if (state.streak >= 1) {
+      if (streakVal) streakVal.textContent = streakStr;
+      else kahootEls.streak.textContent = streakStr;
+    }
     renderCoverProgress();
   }
 
@@ -1785,7 +1808,7 @@
     paperNext.dataset.locked = String(needsQuiz);
     const canReplayMg = Boolean(curStage?.minigame && passed);
     paperQuiz.hidden = !visualReader || (!needsQuiz && !canReplayMg);
-    paperQuiz.textContent = canReplayMg ? "เล่นมินิเกมซ้ำ 🥄" : (needsQuiz ? (curStage?.minigame ? "มินิเกม 🥄" : (!last ? "ควิซปลดล็อก" : "ตอบควิซ")) : "ตอบควิซ");
+    paperQuiz.textContent = canReplayMg ? "เล่นมินิเกมซ้ำ" : (needsQuiz ? (curStage?.minigame ? "มินิเกม" : (!last ? "ควิซปลดล็อก" : "ตอบควิซ")) : "ตอบควิซ");
     renderCoverProgress();
     renderPopupDock(false);
   }
@@ -1892,8 +1915,8 @@
     els.lessonQuizTab.textContent = score ? "ควิซผ่านแล้ว ✓" : "ตอบควิซ";
     els.quizContinueBtn.hidden = !score;
     els.quizContinueBtn.textContent = next
-      ? `ไปด่าน ${next.number} →`
-      : allDone ? "ดูถ้วยรางวัล! 🏆" : "จบเส้นทาง · กลับแผนที่";
+      ? `ไปด่าน ${next.number}`
+      : allDone ? "ดูถ้วยรางวัล" : "จบเส้นทาง กลับแผนที่";
   }
 
   function renderTocGrid() {
@@ -2010,7 +2033,7 @@
     const isRead = state.readIds.has(st.id);
     els.markReadBtn.classList.toggle("is-read", isRead);
     els.markReadBtn.setAttribute("aria-pressed", String(isRead));
-    els.markReadLabel.textContent = isRead ? "อ่านแล้ว ✓" : "ทำเครื่องหมายว่าอ่านแล้ว";
+    els.markReadLabel.textContent = isRead ? "อ่านแล้ว" : "ทำเครื่องหมายว่าอ่านแล้ว";
 
     const mg = st.minigame;
     const ch = st.quiz;
@@ -2105,7 +2128,7 @@
           renderKahootHud();
           els.markReadBtn.classList.add("is-read");
           els.markReadBtn.setAttribute("aria-pressed", "true");
-          els.markReadLabel.textContent = "อ่านแล้ว ✓";
+          els.markReadLabel.textContent = "อ่านแล้ว";
           renderQuizStatus(earned);
           playTone("ok");
           launchConfetti(38);
@@ -3245,13 +3268,13 @@
   els.lessonQuizTab.addEventListener("click", () => { setLessonSection("quiz"); startQuizTimer(state.data.stages[state.currentIndex]); stopSpeakThai(); });
 
   kahootEls.popupSpeakBtn?.addEventListener("click", () => {
-    toggleSpeakThai(getStageReadText(state.data.stages[state.currentIndex]), kahootEls.popupSpeakBtn, "🔊 ฟังเสียง");
+    toggleSpeakThai(getStageReadText(state.data.stages[state.currentIndex]), kahootEls.popupSpeakBtn, "ฟังเสียง");
   });
   kahootEls.sheetSpeakBtn?.addEventListener("click", () => {
-    toggleSpeakThai(getStageReadText(state.data.stages[state.currentIndex]), kahootEls.sheetSpeakBtn, "🔊 ฟังเสียง");
+    toggleSpeakThai(getStageReadText(state.data.stages[state.currentIndex]), kahootEls.sheetSpeakBtn, "ฟังเสียง");
   });
   kahootEls.quizSpeakBtn?.addEventListener("click", () => {
-    toggleSpeakThai(getQuizReadText(state.data.stages[state.currentIndex]), kahootEls.quizSpeakBtn, "🔊 ฟังโจทย์");
+    toggleSpeakThai(getQuizReadText(state.data.stages[state.currentIndex]), kahootEls.quizSpeakBtn, "ฟังโจทย์");
   });
   kahootEls.sfxBtn?.addEventListener("click", () => {
     state.sfxEnabled = !state.sfxEnabled;
@@ -3329,7 +3352,7 @@
     saveProgress();
     els.markReadBtn.classList.toggle("is-read", state.readIds.has(st.id));
     els.markReadBtn.setAttribute("aria-pressed", String(state.readIds.has(st.id)));
-    els.markReadLabel.textContent = state.readIds.has(st.id) ? "อ่านแล้ว ✓" : "ทำเครื่องหมายว่าอ่านแล้ว";
+    els.markReadLabel.textContent = state.readIds.has(st.id) ? "อ่านแล้ว" : "ทำเครื่องหมายว่าอ่านแล้ว";
     renderPageSelectAndProgress();
   });
 
