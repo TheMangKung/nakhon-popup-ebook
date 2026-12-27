@@ -142,115 +142,36 @@ window.BOOK_ARTWORK = (() => {
   }
 
   /* ================= Illustrated Front Cover ================= */
-  function createCoverTexture(title, subtitle) {
-    const w = 806, h = 1000;
+  function createCoverTexture(title, subtitle, onReady) {
+    const w = 1209, h = 1500;
     const c = makeCanvas(w, h);
     const ctx = c.getContext("2d");
-    const ink = "#413253";
-    const line = "#745675";
 
-    const ellipse = (x, y, rx, ry, color) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    const patch = (x, y, width, height, radius, color) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(x, y, width, height, radius);
-      ctx.fill();
-    };
-    const shape = (points, fill) => {
-      ctx.beginPath();
-      points.forEach(([x, y], index) => index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.stroke();
-    };
-
-    ctx.fillStyle = "#d8c6ec";
+    // Clean mulberry-plum fallback frame shown immediately before image finishes decoding
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#482c61");
+    grad.addColorStop(1, "#311b44");
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    patch(40, 43, 726, 915, 35, "#fff5e5");
-    ctx.strokeStyle = "#ad8bb5";
+    ctx.strokeStyle = "#d8ae62";
     ctx.lineWidth = 3;
-    ctx.setLineDash([5, 8]);
     ctx.beginPath();
-    ctx.roundRect(60, 63, 686, 875, 27);
+    ctx.roundRect(52, 42, 1113, 1416, 18);
     ctx.stroke();
-    ctx.setLineDash([]);
 
-    patch(94, 254, 618, 530, 33, "#e8dcf6");
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(94, 254, 618, 530, 33);
-    ctx.clip();
-    ellipse(408, 488, 156, 156, "#ffdf9e");
-    ellipse(212, 374, 77, 20, "#fff6e9");
-    ellipse(189, 363, 37, 28, "#fff6e9");
-    ellipse(581, 428, 74, 21, "#fff6e9");
-    ellipse(598, 417, 35, 27, "#fff6e9");
-    ellipse(155, 753, 260, 141, "#9ec8a9");
-    ellipse(609, 756, 263, 172, "#bed8b4");
-    ellipse(401, 783, 330, 100, "#78aa94");
+    const tex = toTexture(c);
+    tex.anisotropy = 8;
 
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 5;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(404, 326);
-    ctx.quadraticCurveTo(395, 381, 384, 423);
-    ctx.lineTo(424, 423);
-    ctx.quadraticCurveTo(411, 375, 404, 326);
-    ctx.fillStyle = "#f6bd69";
-    ctx.fill();
-    ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const width = 25 + i * 9;
-      shape([[404-width, 416+i*16], [404+width, 416+i*16], [410+width, 429+i*16], [398-width, 429+i*16]], i % 2 ? "#ffdf9a" : "#fff0c3");
-    }
-    ctx.beginPath();
-    ctx.moveTo(349, 493);
-    ctx.bezierCurveTo(349, 548, 323, 595, 285, 638);
-    ctx.lineTo(523, 638);
-    ctx.bezierCurveTo(486, 596, 459, 545, 459, 493);
-    ctx.closePath();
-    ctx.fillStyle = "#fff6e5";
-    ctx.fill();
-    ctx.stroke();
-    shape([[279,639],[529,639],[545,661],[263,661]], "#e8ac77");
-    shape([[259,663],[549,663],[549,690],[259,690]], "#fff1d3");
-    shape([[244,691],[565,691],[579,713],[230,713]], "#e7a997");
-
-    const gardens = [[180,683,0.92], [235,713,0.72], [597,696,1.12], [643,726,0.78]];
-    for (const [x,y,size] of gardens) {
-      ctx.strokeStyle = "#527967";
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x,y+42*size); ctx.quadraticCurveTo(x-5*size,y+21*size,x,y); ctx.stroke();
-      ellipse(x-9*size,y+24*size,10*size,4*size,"#e0e8b2");
-      ellipse(x+8*size,y+14*size,10*size,4*size,"#e0e8b2");
-      for (let i = 0; i < 5; i++) {
-        const angle = i * Math.PI * 2 / 5;
-        ellipse(x+Math.cos(angle)*8*size,y+Math.sin(angle)*8*size,6*size,6*size,"#f8d0ca");
-      }
-      ellipse(x,y,3*size,3*size,"#976b81");
-    }
-    ctx.restore();
-
-    const sans = '"IBM Plex Sans Thai", "Manrope", "Leelawadee UI", Tahoma, sans-serif';
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#715783";
-    ctx.font = `600 24px ${sans}`;
-    ctx.fillText("สมุดภาพเมืองคอน", 403, 127);
-    ctx.fillStyle = ink;
-    ctx.font = `700 58px ${sans}`;
-    ctx.fillText(title || "ณ ฅอนแห่งศรัทธา", 403, 207, 592);
-    ctx.fillStyle = "#634767";
-    ctx.font = `700 37px ${sans}`;
-    ctx.fillText(subtitle || "มนตราบรมมหาธาตุ", 403, 866, 575);
-    addPaperGrain(ctx, w, h, 0.055);
-    return toTexture(c);
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      tex.needsUpdate = true;
+      if (typeof onReady === "function") onReady(c);
+    };
+    img.src = "assets/book-cover.png?v=cover-1";
+    return tex;
   }
 
   /* ================= Common Sky & Arch Helpers ================= */
