@@ -1526,35 +1526,6 @@ body.theme-dark .te-status.is-err {
   min-height: 44px;
 }
 
-@media (max-width: 780px) {
-  .te-workbench {
-    grid-template-columns: 1fr;
-  }
-  .te-stage-list {
-    max-height: 200px;
-  }
-  .te-options-grid {
-    grid-template-columns: 1fr;
-  }
-  .te-book-meta-grid,
-  .te-row-2 {
-    grid-template-columns: 1fr;
-  }
-  .te-cat-row {
-    grid-template-columns: 1fr;
-  }
-  .te-hotspot-row {
-    grid-template-columns: 1fr;
-  }
-  .te-stage-head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .te-stage-head-actions {
-    justify-content: flex-start;
-  }
-}
-
 /* ================= CMS v2: Book Meta, Sidebar Tools, Hotspots, Challenge Tabs ================= */
 .te-book-meta {
   margin-bottom: 14px;
@@ -1930,6 +1901,28 @@ body.theme-dark .te-tag.is-custom {
 }
 body.theme-dark .te-stage-empty {
   color: #cbb8a8;
+}
+@media (max-width: 780px) {
+  .te-workbench {
+    grid-template-columns: 1fr;
+  }
+  .te-stage-list {
+    max-height: 200px;
+  }
+  .te-options-grid,
+  .te-book-meta-grid,
+  .te-row-2,
+  .te-cat-row,
+  .te-hotspot-row {
+    grid-template-columns: 1fr;
+  }
+  .te-stage-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .te-stage-head-actions {
+    justify-content: flex-start;
+  }
 }
 @media (max-width: 560px) {
   .te-challenge-tabs {
