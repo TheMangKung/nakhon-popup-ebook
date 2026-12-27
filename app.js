@@ -194,6 +194,13 @@
         if (typeof overrides.bookMeta.bookSubtitle === "string") {
           base.bookSubtitle = overrides.bookMeta.bookSubtitle.trim();
         }
+        if (base.bookTitle === "รอยเรื่อง รอยรส" && ["", "เมือง ณ ฅอน"].includes(base.bookSubtitle)) {
+          base.bookTitle = "รอยเรื่อง ร้อยรส เมือง ณ ฅอน";
+          base.bookSubtitle = "";
+        } else if (base.bookTitle === "รอยเรื่อง รอยรส เมือง ณ ฅอน") {
+          base.bookTitle = "รอยเรื่อง ร้อยรส เมือง ณ ฅอน";
+          base.bookSubtitle = "";
+        }
         if (typeof overrides.bookMeta.coverTagline === "string") {
           base.coverTagline = overrides.bookMeta.coverTagline.trim();
         }
@@ -342,8 +349,10 @@
     let score = 0;
     let streak = 0;
     let bestStreak = 0;
+    let progressResetAt = 0;
     try {
       const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null");
+      progressResetAt = Number(saved?.resetAt) || 0;
       const read = saved?.read || JSON.parse(localStorage.getItem(LEGACY_READ_KEY) || "[]");
       if (Array.isArray(read)) read.filter((id) => typeof id === "string").forEach((id) => readIds.add(id));
       if (!saved) {
@@ -366,7 +375,7 @@
       if (Number.isInteger(saved?.streak) && saved.streak >= 0) streak = saved.streak;
       if (Number.isInteger(saved?.bestStreak) && saved.bestStreak >= 0) bestStreak = saved.bestStreak;
     } catch {}
-    return { readIds, stars, mistakes, stageScores, score, streak, bestStreak };
+    return { readIds, stars, mistakes, stageScores, score, streak, bestStreak, progressResetAt };
   }
 
   function loadSfxEnabled() {
@@ -791,7 +800,8 @@
       stageScores: state.stageScores,
       score: state.score,
       streak: state.streak,
-      bestStreak: state.bestStreak
+      bestStreak: state.bestStreak,
+      resetAt: state.progressResetAt
     };
     try {
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(payload));
@@ -801,6 +811,17 @@
 
   window.BOOK_APPLY_CLOUD_PROGRESS = (saved) => {
     if (!saved || typeof saved !== "object") return;
+    if (Number(saved.resetAt) > (state.progressResetAt || 0)) {
+      state.readIds.clear();
+      state.stars = Object.create(null);
+      state.mistakes = Object.create(null);
+      state.stageScores = Object.create(null);
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.currentIndex = 0;
+      state.progressResetAt = Number(saved.resetAt);
+    }
     if (Array.isArray(saved.read)) {
       saved.read.filter((id) => typeof id === "string").forEach((id) => state.readIds.add(id));
     }
@@ -832,7 +853,8 @@
         stageScores: state.stageScores,
         score: state.score,
         streak: state.streak,
-        bestStreak: state.bestStreak
+        bestStreak: state.bestStreak,
+        resetAt: state.progressResetAt
       }));
     } catch {}
     renderKahootHud();
@@ -2269,9 +2291,9 @@
     const { bookTitle, bookSubtitle } = state.data;
     const texture = window.BOOK_ARTWORK.createCoverTexture(bookTitle, bookSubtitle, () => {
       coverNeedsRender = true;
-      if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-2";
+      if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover-title-v3.png";
     });
-    if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover.png?v=cover-2";
+    if (!webglAvailable) document.getElementById("cover-art").src = "assets/book-cover-title-v3.png";
     document.getElementById("cover-title").textContent = bookTitle;
     document.getElementById("cover-subtitle").textContent = bookSubtitle;
     document.getElementById("cover-fallback-btn").setAttribute("aria-label", `เปิดหนังสือ ${bookTitle}`);
@@ -4216,6 +4238,7 @@
       else if (state.mode === "paper") refreshPrintedSpread();
     }
     playTone("open");
+    saveProgress();
     mascot?.notifyViewChange();
   }
 

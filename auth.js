@@ -103,6 +103,7 @@
   const teImgFile = document.getElementById("te-img-file");
   const teImgUploadBtn = document.getElementById("te-img-upload-btn");
   const teImgRemoveBtn = document.getElementById("te-img-remove-btn");
+  const teImgHidden = document.getElementById("te-img-hidden");
   const teSceneKey = document.getElementById("te-scene-key");
   const teMatColor = document.getElementById("te-mat-color");
   const teMatColorHex = document.getElementById("te-mat-color-hex");
@@ -465,6 +466,15 @@
       const latest = pendingProgress;
       if (!latest || !currentSession?.user || !currentProfile) return;
       try {
+        const { data: existing, error: readError } = await client
+          .from("student_profiles").select("progress")
+          .eq("user_id", currentSession.user.id).maybeSingle();
+        if (readError) throw readError;
+        if (Number(existing?.progress?.resetAt) > (Number(latest.resetAt) || 0)) {
+          pendingProgress = null;
+          window.BOOK_APPLY_CLOUD_PROGRESS?.(existing.progress);
+          return;
+        }
         await client
           .from("student_profiles")
           .update({
@@ -550,6 +560,32 @@
       <div class="teacher-stat-card"><strong>${avgScore.toLocaleString("th-TH")}</strong><span>คะแนนเฉลี่ย</span></div>
       <div class="teacher-stat-card"><strong>${finished}/${total}</strong><span>ผ่านครบ ${quizTotal} ด่าน</span></div>
     `;
+  }
+
+  async function resetAllStudentProgress() {
+    const button = document.getElementById("teacher-reset-progress-btn");
+    const status = document.getElementById("teacher-reset-progress-status");
+    if (!client || !teacherPasscode || !button || !status) return;
+    if (!window.confirm("ล้างคะแนน ดาว ประวัติการอ่าน และผลควิซของนักเรียนทุกคนใช่ไหม? ข้อมูลโปรไฟล์จะยังอยู่ การล้างนี้ย้อนกลับไม่ได้")) return;
+    button.disabled = true;
+    status.textContent = "กำลังล้างประวัติการเล่น...";
+    const resetAt = Date.now();
+    const progress = { resetAt, read: [], stars: {}, mistakes: {}, stageScores: {}, score: 0, streak: 0, bestStreak: 0 };
+    try {
+      const { data, error } = await client.from("student_profiles")
+        .update({ score: 0, stars_total: 0, best_streak: 0, progress })
+        .not("user_id", "is", null).select("user_id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("ฐานข้อมูลไม่อนุญาตให้ล้างประวัตินักเรียน");
+      status.textContent = data.length < teacherRows.length
+        ? `ล้างได้ ${data.length} จาก ${teacherRows.length} คน กรุณาตรวจสิทธิ์ฐานข้อมูล`
+        : `ล้างประวัติแล้ว ${data.length} คน นักเรียนจะเริ่มใหม่เมื่อซิงก์ข้อมูล`;
+      await loadTeacherReport(teacherPasscode).catch(() => {});
+    } catch (err) {
+      status.textContent = `ล้างประวัติไม่สำเร็จ: ${String(err?.message || err)}`;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function renderTeacherTable() {
@@ -928,6 +964,7 @@
   function syncLayoutControlsFromStage(st) {
     const cfg = ensureStagePaperLayout(st);
     if (!cfg) return;
+    if (teImgHidden) teImgHidden.checked = cfg.image.mode === "hidden";
     if (teFontScale) teFontScale.value = cfg.fontScale;
     teAlignBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teAlign === cfg.textAlign)));
     if (teQuoteSide) teQuoteSide.value = cfg.quoteSide;
@@ -2104,6 +2141,7 @@
     teacherRefreshBtn?.addEventListener("click", () => {
       if (teacherPasscode) loadTeacherReport(teacherPasscode).catch(() => lockTeacherModal());
     });
+    document.getElementById("teacher-reset-progress-btn")?.addEventListener("click", resetAllStudentProgress);
     teacherTabScores?.addEventListener("click", () => setTeacherTab("scores"));
     teacherTabEditor?.addEventListener("click", () => setTeacherTab("editor"));
     teEditorForm?.addEventListener("submit", handleEditorSave);
@@ -2174,6 +2212,14 @@
       scheduleLivePreview();
       updateUnsavedIndicator();
       showTeStatus("รีเซ็ตการจัดหน้าและตำแหน่งรูปกลับเป็นอัตโนมัติแล้ว", true);
+    });
+    teImgHidden?.addEventListener("change", () => {
+      const st = getSelectedStage();
+      if (!st) return;
+      ensureStagePaperLayout(st).image.mode = teImgHidden.checked ? "hidden" : "auto";
+      syncLayoutControlsFromStage(st);
+      scheduleLivePreview();
+      updateUnsavedIndicator();
     });
     teImgModeBtns.forEach((btn) => {
       btn.addEventListener("click", () => {

@@ -165,7 +165,7 @@ window.BOOK_ARTWORK = (() => {
       tex.needsUpdate = true;
       if (typeof onReady === "function") onReady(c);
     };
-    img.src = "assets/book-cover.png?v=cover-2";
+    img.src = "assets/book-cover-title-v3.png";
     return tex;
   }
 

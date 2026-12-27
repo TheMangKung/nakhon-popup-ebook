@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>รอยเรื่อง รอยรส เมือง ณ ฅอน — หนังสือป๊อปอัป 3D</title>
+  <title>รอยเรื่อง ร้อยรส เมือง ณ ฅอน — หนังสือป๊อปอัป 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -31,7 +31,7 @@
           </svg>
         </div>
         <div class="auth-brand">
-          <h1 class="auth-title">รอยเรื่อง รอยรส</h1>
+          <h1 class="auth-title">รอยเรื่อง ร้อยรส เมือง ณ ฅอน</h1>
           <p class="auth-subtitle">เมือง ณ ฅอน</p>
         </div>
       </div>
@@ -167,12 +167,12 @@
         </button>
       </div>
     </header>
-    <button id="cover-fallback-btn" class="cover-fallback" type="button" hidden aria-label="เปิดหนังสือ รอยเรื่อง รอยรส เมือง ณ ฅอน">
+    <button id="cover-fallback-btn" class="cover-fallback" type="button" hidden aria-label="เปิดหนังสือ รอยเรื่อง ร้อยรส เมือง ณ ฅอน">
       <img id="cover-art" width="806" height="1000" alt="" />
     </button>
     <div class="cover-actions">
       <div class="cover-bookplate">
-        <h1 id="cover-title">รอยเรื่อง รอยรส</h1>
+        <h1 id="cover-title">รอยเรื่อง ร้อยรส เมือง ณ ฅอน</h1>
         <p id="cover-subtitle">เมือง ณ ฅอน</p>
       </div>
       <div id="cover-progress-box" class="cover-progress-box" aria-live="polite">
@@ -604,6 +604,7 @@
             <div class="teacher-toolbar">
               <input id="teacher-search-input" type="search" placeholder="ค้นหาชื่อ / ชั้น / โรงเรียน..." aria-label="ค้นหารายชื่อนักเรียน" />
               <div class="teacher-toolbar-actions">
+                <button id="teacher-reset-progress-btn" class="pill-btn danger small" type="button">ล้างประวัติการเล่นนักเรียนทั้งหมด</button>
                 <button id="teacher-refresh-btn" class="pill-btn small" type="button">
                   <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
@@ -622,6 +623,7 @@
                 <button id="teacher-lock-btn" class="pill-btn small" type="button">ล็อกออก</button>
               </div>
             </div>
+            <p id="teacher-reset-progress-status" role="status" aria-live="polite"></p>
             <div class="teacher-table-wrap">
               <table class="teacher-table">
                 <thead>
@@ -651,7 +653,7 @@
                 <div class="te-book-meta-grid">
                   <label class="te-field">
                     <span>ชื่อหนังสือ</span>
-                    <input id="te-book-title" type="text" placeholder="เช่น รอยเรื่อง รอยรส" />
+                    <input id="te-book-title" type="text" placeholder="เช่น รอยเรื่อง ร้อยรส เมือง ณ ฅอน" />
                   </label>
                   <label class="te-field">
                     <span>ชื่อรองหนังสือ</span>
@@ -761,6 +763,9 @@
 
                   <fieldset class="te-section">
                     <legend>ภาพประกอบหน้าขวา (โหมดหนังสือปกติ)</legend>
+                    <label class="te-field">
+                      <span><input id="te-img-hidden" type="checkbox" /> ไม่แสดงภาพประกอบหน้านี้</span>
+                    </label>
                     <div class="te-img-row">
                       <div class="te-img-preview-box">
                         <img id="te-img-preview" class="te-img-preview" alt="ตัวอย่างภาพประกอบหน้าขวา" hidden />
@@ -975,14 +980,14 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
-  <script src="content-data.js?v=title-1"></script>
-  <script src="artwork.js?v=p1-nb-1"></script>
+  <script src="content-data.js?v=title-2"></script>
+  <script src="artwork.js?v=title-3"></script>
   <script src="artwork-thai-book.js?v=multi-image-1"></script>
   <script src="stage-map.js?v=cms-v2"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=multi-image-1"></script>
-  <script src="app.js?v=multi-image-1"></script>
+  <script src="auth.js?v=teacher-reset-1"></script>
+  <script src="app.js?v=teacher-reset-1"></script>
 </body>
 </html>
