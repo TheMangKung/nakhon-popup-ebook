@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=dark-default-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=dark-default-1" />
+  <link rel="stylesheet" href="auth.css?v=stage-img-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover" class="theme-dark cozy-lamp-room">
@@ -690,6 +690,24 @@
                   </fieldset>
 
                   <fieldset class="te-section">
+                    <legend>ภาพประกอบหน้าขวา (โหมดหนังสือปกติ)</legend>
+                    <div class="te-img-row">
+                      <div class="te-img-preview-box">
+                        <img id="te-img-preview" class="te-img-preview" alt="ตัวอย่างภาพประกอบหน้าขวา" hidden />
+                        <span id="te-img-empty" class="te-img-empty">ใช้ภาพเดิมของระบบ</span>
+                      </div>
+                      <div class="te-img-controls">
+                        <input id="te-img-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                        <div class="te-img-btns">
+                          <button id="te-img-upload-btn" class="pill-btn small" type="button">อัปโหลดรูปภาพ</button>
+                          <button id="te-img-remove-btn" class="pill-btn danger small" type="button" disabled>ใช้ภาพเดิม</button>
+                        </div>
+                        <p class="te-img-hint">รองรับ JPG, PNG, WebP (รักษาพื้นหลังโปร่งใส) ระบบจะย่อและบีบอัดให้อัตโนมัติ แสดงเฉพาะหน้าขวาในโหมดหนังสือปกติ</p>
+                      </div>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="te-section">
                     <legend>ควิซประจำหน้า</legend>
                     <p id="te-minigame-note" class="te-minigame-note" hidden>หน้านี้ใช้มินิเกมกวนข้าวยาคูแทนควิซ 4 ตัวเลือก สามารถแก้ไขเนื้อหาด้านบนได้ตามปกติ</p>
                     <div id="te-quiz-toggle-wrap">
@@ -762,12 +780,12 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="content-data.js?v=title-1"></script>
   <script src="artwork.js?v=cover-2"></script>
-  <script src="artwork-thai-book.js?v=title-1"></script>
+  <script src="artwork-thai-book.js?v=stage-img-1"></script>
   <script src="stage-map.js?v=clean-1"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=teacher-cms-2"></script>
-  <script src="app.js?v=dark-default-1"></script>
+  <script src="auth.js?v=stage-img-1"></script>
+  <script src="app.js?v=stage-img-1"></script>
 </body>
 </html>

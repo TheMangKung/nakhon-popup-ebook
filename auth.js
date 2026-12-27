@@ -79,6 +79,11 @@
   const teBody = document.getElementById("te-body");
   const teBullets = document.getElementById("te-bullets");
   const teSource = document.getElementById("te-source");
+  const teImgPreview = document.getElementById("te-img-preview");
+  const teImgEmpty = document.getElementById("te-img-empty");
+  const teImgFile = document.getElementById("te-img-file");
+  const teImgUploadBtn = document.getElementById("te-img-upload-btn");
+  const teImgRemoveBtn = document.getElementById("te-img-remove-btn");
   const teMinigameNote = document.getElementById("te-minigame-note");
   const teQuizToggleWrap = document.getElementById("te-quiz-toggle-wrap");
   const teQuizEnabled = document.getElementById("te-quiz-enabled");
@@ -102,6 +107,8 @@
   let teacherRows = [];
   let cloudOverrides = {};
   let draftOverrides = {};
+  let cloudStageImages = {};
+  let draftStageImages = {};
   let selectedStageId = "";
   let activeTeacherTab = "scores";
 
@@ -538,6 +545,141 @@
     } catch {}
   }
 
+  async function loadCloudStageImages() {
+    if (!client) return;
+    try {
+      const { data, error } = await client
+        .from("book_stage_images")
+        .select("stage_id, image_data");
+      if (error) throw error;
+      const next = {};
+      if (Array.isArray(data)) {
+        data.forEach((row) => {
+          if (typeof row?.stage_id === "string" && typeof row?.image_data === "string" && row.image_data.startsWith("data:image/")) {
+            next[row.stage_id] = row.image_data;
+          }
+        });
+      }
+      cloudStageImages = next;
+      window.BOOK_CONTENT_API?.applyStageImages(cloudStageImages);
+    } catch {}
+  }
+
+  const MAX_STAGE_IMG_CHARS = 440000;
+  const MAX_STAGE_IMG_BYTES = 15 * 1024 * 1024;
+  const ALLOWED_IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+  function canvasExport(canvas, mime, quality) {
+    try {
+      return canvas.toDataURL(mime, quality);
+    } catch {
+      return "";
+    }
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !ALLOWED_IMG_TYPES.has(file.type)) {
+        reject(new Error("รองรับเฉพาะไฟล์รูป JPG, PNG หรือ WebP"));
+        return;
+      }
+      if (file.size > MAX_STAGE_IMG_BYTES) {
+        reject(new Error("ไฟล์รูปใหญ่เกิน 15 MB กรุณาเลือกไฟล์ที่เล็กลง"));
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w0 = img.naturalWidth || img.width;
+          const h0 = img.naturalHeight || img.height;
+          if (!w0 || !h0) {
+            reject(new Error("ไม่สามารถอ่านขนาดรูปภาพได้"));
+            return;
+          }
+          const renderScaled = (maxDim, bg) => {
+            const scale = Math.min(1, maxDim / Math.max(w0, h0));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(w0 * scale));
+            canvas.height = Math.max(1, Math.round(h0 * scale));
+            const ctx = canvas.getContext("2d");
+            if (bg) {
+              ctx.fillStyle = bg;
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas;
+          };
+
+          // 1) WebP preserves transparency for PNG/WebP and compresses well
+          for (const [maxDim, q] of [[920, 0.84], [720, 0.76], [560, 0.68]]) {
+            const c = renderScaled(maxDim, null);
+            const url = canvasExport(c, "image/webp", q);
+            if (url.startsWith("data:image/webp") && url.length <= MAX_STAGE_IMG_CHARS) {
+              resolve(url);
+              return;
+            }
+          }
+
+          // 2) Fallback PNG (preserves transparency when WebP export unsupported)
+          if (file.type === "image/png" || file.type === "image/webp") {
+            for (const maxDim of [600, 440]) {
+              const c = renderScaled(maxDim, null);
+              const url = canvasExport(c, "image/png");
+              if (url.startsWith("data:image/png") && url.length <= MAX_STAGE_IMG_CHARS) {
+                resolve(url);
+                return;
+              }
+            }
+          }
+
+          // 3) Final fallback JPEG on warm parchment background
+          for (const [maxDim, q] of [[720, 0.82], [560, 0.72]]) {
+            const c = renderScaled(maxDim, "#fffaf1");
+            const url = canvasExport(c, "image/jpeg", q);
+            if (url.startsWith("data:image/jpeg") && url.length <= MAX_STAGE_IMG_CHARS) {
+              resolve(url);
+              return;
+            }
+          }
+
+          reject(new Error("รูปภาพมีรายละเอียดสูงเกินไป กรุณาลองย่อขนาดหรือใช้ไฟล์อื่น"));
+        } catch (err) {
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("ไม่สามารถเปิดไฟล์รูปภาพนี้ได้"));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  function updateStageImagePreview() {
+    const dataUrl = selectedStageId ? (draftStageImages[selectedStageId] || "") : "";
+    if (teImgPreview && teImgEmpty) {
+      if (dataUrl) {
+        teImgPreview.src = dataUrl;
+        teImgPreview.hidden = false;
+        teImgEmpty.hidden = true;
+      } else {
+        teImgPreview.removeAttribute("src");
+        teImgPreview.hidden = true;
+        teImgEmpty.hidden = false;
+      }
+    }
+    if (teImgRemoveBtn) teImgRemoveBtn.disabled = !dataUrl;
+    if (teResetPageBtn && selectedStageId) {
+      teResetPageBtn.disabled = !draftOverrides[selectedStageId]
+        && !cloudOverrides[selectedStageId]
+        && !draftStageImages[selectedStageId]
+        && !cloudStageImages[selectedStageId];
+    }
+  }
+
   function showTeStatus(message, ok = true) {
     if (!teStatus) return;
     teStatus.textContent = message;
@@ -656,14 +798,15 @@
   function renderEditorStageList() {
     if (!teStageList) return;
     const defaults = getDefaultStages();
-    const editedKeys = Object.keys(draftOverrides);
+    const editedSet = new Set([...Object.keys(draftOverrides), ...Object.keys(draftStageImages)]);
     if (teEditedCount) {
-      teEditedCount.textContent = editedKeys.length ? `แก้ไข ${editedKeys.length} หน้า` : "ค่าเริ่มต้น";
+      teEditedCount.textContent = editedSet.size ? `แก้ไข ${editedSet.size} หน้า` : "ค่าเริ่มต้น";
     }
     teStageList.replaceChildren();
     defaults.forEach((def) => {
       const eff = getEffectiveStage(def.id, draftOverrides) || def;
       const isEdited = Boolean(draftOverrides[def.id]);
+      const hasCustomImg = Boolean(draftStageImages[def.id]);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "te-stage-btn" + (def.id === selectedStageId ? " is-selected" : "");
@@ -693,6 +836,12 @@
         tg.textContent = "ควิซ";
         tags.appendChild(tg);
       }
+      if (hasCustomImg) {
+        const tg = document.createElement("span");
+        tg.className = "te-tag is-img";
+        tg.textContent = "มีรูปใหม่";
+        tags.appendChild(tg);
+      }
       if (isEdited) {
         const tg = document.createElement("span");
         tg.className = "te-tag is-edited";
@@ -714,7 +863,7 @@
 
     if (teStageBadge) teStageBadge.textContent = `หน้า ${def.number}`;
     if (teStageCategory) teStageCategory.textContent = def.category || def.chapterGroup || "";
-    if (teResetPageBtn) teResetPageBtn.disabled = !draftOverrides[stageId] && !cloudOverrides[stageId];
+    updateStageImagePreview();
 
     if (teTitle) teTitle.value = eff.title || "";
     if (teSubtitle) teSubtitle.value = eff.subtitle || "";
@@ -827,8 +976,31 @@
     } finally {
       if (teSaveBtn) teSaveBtn.disabled = false;
       if (teResetAllBtn) teResetAllBtn.disabled = false;
-      if (teResetPageBtn) teResetPageBtn.disabled = !draftOverrides[selectedStageId] && !cloudOverrides[selectedStageId];
+      updateStageImagePreview();
     }
+  }
+
+  async function syncStageImageChanges(nextImages) {
+    const allIds = new Set([...Object.keys(cloudStageImages), ...Object.keys(nextImages)]);
+    const changed = [...allIds].filter((id) => (cloudStageImages[id] || "") !== (nextImages[id] || ""));
+    if (!changed.length) return { ok: true, count: 0 };
+
+    for (const id of changed) {
+      const payload = nextImages[id] || "";
+      const { error } = await client.rpc("save_book_stage_image", {
+        input_passcode: teacherPasscode,
+        p_stage_id: id,
+        p_image_data: payload
+      });
+      if (error) {
+        return { ok: false, error };
+      }
+      if (payload) cloudStageImages[id] = payload;
+      else delete cloudStageImages[id];
+    }
+    draftStageImages = { ...cloudStageImages };
+    window.BOOK_CONTENT_API?.applyStageImages(cloudStageImages);
+    return { ok: true, count: changed.length };
   }
 
   async function handleEditorSave(e) {
@@ -840,24 +1012,104 @@
       showTeStatus(invalid.msg, false);
       return;
     }
-    await persistOverridesToCloud(
-      draftOverrides,
-      "บันทึกเนื้อหาและควิซขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที"
-    );
+
+    if (!client || !teacherPasscode) {
+      showTeStatus("กรุณาเข้าสู่ระบบหน้าครูใหม่อีกครั้ง", false);
+      return;
+    }
+
+    const overridesChanged = JSON.stringify(draftOverrides) !== JSON.stringify(cloudOverrides);
+    const imagesDiffCount = [...new Set([...Object.keys(cloudStageImages), ...Object.keys(draftStageImages)])]
+      .filter((id) => (cloudStageImages[id] || "") !== (draftStageImages[id] || "")).length;
+
+    if (teSaveBtn) teSaveBtn.disabled = true;
+    if (teResetPageBtn) teResetPageBtn.disabled = true;
+    if (teResetAllBtn) teResetAllBtn.disabled = true;
+    try {
+      if (overridesChanged || !imagesDiffCount) {
+        const ok = await persistOverridesToCloud(
+          draftOverrides,
+          imagesDiffCount ? "กำลังบันทึกรูปภาพขึ้นระบบ..." : "บันทึกเนื้อหาและควิซขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที"
+        );
+        if (!ok) return;
+      }
+
+      if (imagesDiffCount) {
+        const res = await syncStageImageChanges(draftStageImages);
+        if (!res.ok) {
+          const msg = String(res.error?.message || res.error);
+          showTeStatus(/INVALID_PASSCODE/i.test(msg)
+            ? "รหัสผ่านครูไม่ถูกต้อง กรุณาล็อกออกแล้วเข้าใหม่"
+            : /INVALID_IMAGE_DATA/i.test(msg)
+              ? "ไฟล์รูปภาพไม่ถูกต้องหรือมีขนาดใหญ่เกินกำหนด"
+              : `บันทึกรูปภาพไม่สำเร็จ: ${msg}`, false);
+          return;
+        }
+        renderEditorStageList();
+        if (selectedStageId) loadEditorFormForStage(selectedStageId);
+        showTeStatus("บันทึกเนื้อหา ควิซ และรูปภาพขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที", true);
+      }
+    } finally {
+      if (teSaveBtn) teSaveBtn.disabled = false;
+      if (teResetAllBtn) teResetAllBtn.disabled = false;
+      updateStageImagePreview();
+    }
   }
 
   async function handleResetPage() {
     const def = getDefaultStages().find((s) => s.id === selectedStageId);
     if (!def) return;
-    if (!window.confirm(`คืนค่าเนื้อหาและควิซของหน้า ${def.number} (${def.title}) กลับเป็นค่าเริ่มต้นใช่ไหม?`)) return;
-    const next = cloneObj(draftOverrides);
-    delete next[selectedStageId];
-    await persistOverridesToCloud(next, `คืนค่าหน้า ${def.number} กลับเป็นค่าเริ่มต้นแล้ว`);
+    if (!window.confirm(`คืนค่าเนื้อหา ควิซ และรูปภาพหน้า ${def.number} (${def.title}) กลับเป็นค่าเริ่มต้นใช่ไหม?`)) return;
+    const nextOv = cloneObj(draftOverrides);
+    delete nextOv[selectedStageId];
+    const nextImgs = { ...draftStageImages };
+    delete nextImgs[selectedStageId];
+
+    if (teSaveBtn) teSaveBtn.disabled = true;
+    if (teResetPageBtn) teResetPageBtn.disabled = true;
+    if (teResetAllBtn) teResetAllBtn.disabled = true;
+    try {
+      const ok = await persistOverridesToCloud(nextOv, `คืนค่าหน้า ${def.number} กลับเป็นค่าเริ่มต้นแล้ว`);
+      if (!ok) return;
+      const imgRes = await syncStageImageChanges(nextImgs);
+      if (!imgRes.ok) {
+        showTeStatus(`คืนค่าข้อความแล้ว แต่ลบรูปภาพไม่สำเร็จ: ${String(imgRes.error?.message || imgRes.error)}`, false);
+        return;
+      }
+      renderEditorStageList();
+      updateStageImagePreview();
+      showTeStatus(`คืนค่าหน้า ${def.number} กลับเป็นค่าเริ่มต้นแล้ว`, true);
+    } finally {
+      if (teSaveBtn) teSaveBtn.disabled = false;
+      if (teResetAllBtn) teResetAllBtn.disabled = false;
+      updateStageImagePreview();
+    }
   }
 
   async function handleResetAll() {
-    if (!window.confirm("คืนค่าเนื้อหาและควิซทั้ง 24 หน้ากลับเป็นค่าเริ่มต้นทั้งหมดใช่ไหม?")) return;
-    await persistOverridesToCloud({}, "คืนค่าเนื้อหาและควิซทั้ง 24 หน้ากลับเป็นค่าเริ่มต้นแล้ว");
+    if (!window.confirm("คืนค่าเนื้อหา ควิซ และรูปภาพทั้ง 24 หน้ากลับเป็นค่าเริ่มต้นทั้งหมดใช่ไหม?")) return;
+    if (teSaveBtn) teSaveBtn.disabled = true;
+    if (teResetPageBtn) teResetPageBtn.disabled = true;
+    if (teResetAllBtn) teResetAllBtn.disabled = true;
+    try {
+      const ok = await persistOverridesToCloud({}, "กำลังคืนค่ารูปภาพทั้งเล่ม...");
+      if (!ok) return;
+      const { error } = await client.rpc("clear_all_book_stage_images", { input_passcode: teacherPasscode });
+      if (error) {
+        showTeStatus(`คืนค่าข้อความแล้ว แต่ลบรูปภาพไม่สำเร็จ: ${String(error.message || error)}`, false);
+        return;
+      }
+      cloudStageImages = {};
+      draftStageImages = {};
+      window.BOOK_CONTENT_API?.applyStageImages({});
+      renderEditorStageList();
+      if (selectedStageId) loadEditorFormForStage(selectedStageId);
+      showTeStatus("คืนค่าเนื้อหา ควิซ และรูปภาพทั้ง 24 หน้ากลับเป็นค่าเริ่มต้นแล้ว", true);
+    } finally {
+      if (teSaveBtn) teSaveBtn.disabled = false;
+      if (teResetAllBtn) teResetAllBtn.disabled = false;
+      updateStageImagePreview();
+    }
   }
 
   function csvCell(val) {
@@ -894,7 +1146,9 @@
     teacherPasscode = "";
     teacherRows = [];
     draftOverrides = {};
+    draftStageImages = {};
     selectedStageId = "";
+    if (teImgFile) teImgFile.value = "";
     setTeacherTab("scores");
     if (teStatus) teStatus.hidden = true;
     if (teacherPassInput) teacherPassInput.value = "";
@@ -940,6 +1194,7 @@
     });
 
     loadCloudBookOverrides();
+    loadCloudStageImages();
 
     googleBtn?.addEventListener("click", handleGoogleLogin);
     authTeacherBtn?.addEventListener("click", openTeacherModal);
@@ -971,6 +1226,32 @@
     teEditorForm?.addEventListener("submit", handleEditorSave);
     teResetPageBtn?.addEventListener("click", handleResetPage);
     teResetAllBtn?.addEventListener("click", handleResetAll);
+    teImgUploadBtn?.addEventListener("click", () => teImgFile?.click());
+    teImgFile?.addEventListener("change", async () => {
+      const file = teImgFile.files?.[0];
+      teImgFile.value = "";
+      if (!file || !selectedStageId) return;
+      if (teImgUploadBtn) teImgUploadBtn.disabled = true;
+      try {
+        const dataUrl = await compressImageFile(file);
+        draftStageImages[selectedStageId] = dataUrl;
+        updateStageImagePreview();
+        renderEditorStageList();
+        const kb = Math.round((dataUrl.length * 0.75) / 1024);
+        showTeStatus(`เตรียมรูปภาพหน้านี้แล้ว (~${kb} KB) กด "บันทึกขึ้นระบบ" เพื่อเผยแพร่ให้นักเรียน`, true);
+      } catch (err) {
+        showTeStatus(String(err?.message || err), false);
+      } finally {
+        if (teImgUploadBtn) teImgUploadBtn.disabled = false;
+      }
+    });
+    teImgRemoveBtn?.addEventListener("click", () => {
+      if (!selectedStageId) return;
+      delete draftStageImages[selectedStageId];
+      updateStageImagePreview();
+      renderEditorStageList();
+      showTeStatus("นำรูปใหม่ออกแล้ว กด \"บันทึกขึ้นระบบ\" เพื่อกลับไปใช้ภาพเดิม", true);
+    });
     teQuizEnabled?.addEventListener("change", () => {
       if (teQuizFields) teQuizFields.hidden = !teQuizEnabled.checked;
       updateCorrectChoiceHighlight();
@@ -989,8 +1270,9 @@
       teacherUnlockBtn.disabled = true;
       teacherError.hidden = true;
       try {
-        await Promise.all([loadTeacherReport(code), loadCloudBookOverrides()]);
+        await Promise.all([loadTeacherReport(code), loadCloudBookOverrides(), loadCloudStageImages()]);
         draftOverrides = cloneObj(cloudOverrides);
+        draftStageImages = { ...cloudStageImages };
         teacherPasscode = code;
         teacherForm.hidden = true;
         teacherDashboard.hidden = false;

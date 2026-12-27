@@ -104,7 +104,53 @@
     colophon: "open_book"
   };
 
-  BASE.createPrintedSpread = function (stage, total) {
+  const paperImgCache = new Map();
+
+  function loadPaperImageEntry(dataUrl, onReady) {
+    let entry = paperImgCache.get(dataUrl);
+    if (!entry) {
+      if (paperImgCache.size >= 48) {
+        const oldestKey = paperImgCache.keys().next().value;
+        paperImgCache.delete(oldestKey);
+      }
+      const img = new Image();
+      entry = { img, ready: false, error: false, callbacks: new Set() };
+      paperImgCache.set(dataUrl, entry);
+      img.onload = () => {
+        entry.ready = true;
+        const cbs = [...entry.callbacks];
+        entry.callbacks.clear();
+        cbs.forEach((cb) => { try { cb(); } catch {} });
+      };
+      img.onerror = () => {
+        entry.error = true;
+        entry.callbacks.clear();
+      };
+      img.src = dataUrl;
+    }
+    if (!entry.ready && !entry.error && typeof onReady === "function") {
+      entry.callbacks.add(onReady);
+    }
+    return entry;
+  }
+
+  function clipRoundedImageRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  BASE.createPrintedSpread = function (stage, total, onImageReady) {
     const width = 780, height = 972, scale = 1.5;
     const margin = 55, lineWidth = width - margin * 2;
     const pageEnd = 885;
@@ -186,12 +232,40 @@
         ctx.fillText(item.text, item.x, item.y, lineWidth - (item.x - margin));
       }
 
-      if (side === 1 && placement.used[1] < 610) {
-        const image = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig.sceneKey] || "open_book").image;
-        const artHeight = Math.min(315, 855 - placement.used[1]);
-        const ratio = Math.min(artHeight / image.height, 350 / image.width);
-        const artWidth = image.width * ratio;
-        ctx.drawImage(image, (width - artWidth) / 2, placement.used[1] + 20, artWidth, image.height * ratio);
+      if (side === 1) {
+        const customUrl = typeof stage.paperImage === "string" && stage.paperImage.startsWith("data:image/")
+          ? stage.paperImage
+          : "";
+        if (customUrl) {
+          const entry = loadPaperImageEntry(customUrl, onImageReady);
+          if (entry.ready && entry.img.naturalWidth > 0 && entry.img.naturalHeight > 0 && placement.used[1] < 660) {
+            const maxW = lineWidth - 16;
+            const availH = Math.min(440, 868 - placement.used[1] - 24);
+            if (availH >= 120) {
+              const ratio = Math.min(availH / entry.img.naturalHeight, maxW / entry.img.naturalWidth);
+              const artWidth = entry.img.naturalWidth * ratio;
+              const artHeight = entry.img.naturalHeight * ratio;
+              const artX = (width - artWidth) / 2;
+              const artY = placement.used[1] + 20 + Math.max(0, (availH - artHeight) / 2);
+              ctx.save();
+              clipRoundedImageRect(ctx, artX, artY, artWidth, artHeight, 12);
+              ctx.drawImage(entry.img, artX, artY, artWidth, artHeight);
+              ctx.restore();
+            }
+          } else if (entry.error && placement.used[1] < 610) {
+            const image = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig.sceneKey] || "open_book").image;
+            const artHeight = Math.min(315, 855 - placement.used[1]);
+            const ratio = Math.min(artHeight / image.height, 350 / image.width);
+            const artWidth = image.width * ratio;
+            ctx.drawImage(image, (width - artWidth) / 2, placement.used[1] + 20, artWidth, image.height * ratio);
+          }
+        } else if (placement.used[1] < 610) {
+          const image = BASE.getCutoutTexture(HERO_BY_SCENE[stage.popupSceneConfig.sceneKey] || "open_book").image;
+          const artHeight = Math.min(315, 855 - placement.used[1]);
+          const ratio = Math.min(artHeight / image.height, 350 / image.width);
+          const artWidth = image.width * ratio;
+          ctx.drawImage(image, (width - artWidth) / 2, placement.used[1] + 20, artWidth, image.height * ratio);
+        }
       }
 
       ctx.fillStyle = "#675d4e";

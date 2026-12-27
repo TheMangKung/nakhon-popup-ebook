@@ -9,6 +9,8 @@
   const KAHOOT_SHAPES = ["▲", "◆", "●", "■"];
   const map = window.StageMap;
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  let stagePaperImages = Object.create(null);
+  let currentOverrides = Object.create(null);
 
   function prepareBook(book) {
     if (!Array.isArray(book?.stages) || !book.stages.length) throw new Error("ต้องมี stages อย่างน้อย 1 หน้า");
@@ -103,44 +105,45 @@
 
   function mergeOverridesOntoDefaults(overrides) {
     const base = clone(window.DEFAULT_BOOK_DATA);
-    if (overrides && typeof overrides === "object" && !Array.isArray(overrides)) {
-      base.stages = base.stages.map((stage) => {
-        const ov = overrides[stage.id];
-        if (!ov || typeof ov !== "object" || Array.isArray(ov)) return stage;
-        const next = { ...stage };
-        if (typeof ov.title === "string" && ov.title.trim()) next.title = ov.title.trim();
-        if (typeof ov.subtitle === "string") next.subtitle = ov.subtitle.trim();
-        if (ov.content && typeof ov.content === "object" && !Array.isArray(ov.content)) {
-          next.content = {
-            ...stage.content,
-            quote: typeof ov.content.quote === "string" ? ov.content.quote : (stage.content?.quote || ""),
-            body: Array.isArray(ov.content.body) ? ov.content.body.filter((x) => typeof x === "string") : (stage.content?.body || []),
-            bullets: Array.isArray(ov.content.bullets) ? ov.content.bullets.filter((x) => typeof x === "string") : (stage.content?.bullets || []),
-            source: typeof ov.content.source === "string" ? ov.content.source : (stage.content?.source || "")
+    base.stages = base.stages.map((stage) => {
+      const next = {
+        ...stage,
+        paperImage: typeof stagePaperImages[stage.id] === "string" ? stagePaperImages[stage.id] : ""
+      };
+      const ov = overrides && typeof overrides === "object" && !Array.isArray(overrides) ? overrides[stage.id] : null;
+      if (!ov || typeof ov !== "object" || Array.isArray(ov)) return next;
+      if (typeof ov.title === "string" && ov.title.trim()) next.title = ov.title.trim();
+      if (typeof ov.subtitle === "string") next.subtitle = ov.subtitle.trim();
+      if (ov.content && typeof ov.content === "object" && !Array.isArray(ov.content)) {
+        next.content = {
+          ...stage.content,
+          quote: typeof ov.content.quote === "string" ? ov.content.quote : (stage.content?.quote || ""),
+          body: Array.isArray(ov.content.body) ? ov.content.body.filter((x) => typeof x === "string") : (stage.content?.body || []),
+          bullets: Array.isArray(ov.content.bullets) ? ov.content.bullets.filter((x) => typeof x === "string") : (stage.content?.bullets || []),
+          source: typeof ov.content.source === "string" ? ov.content.source : (stage.content?.source || "")
+        };
+      }
+      if (!stage.minigame && Object.prototype.hasOwnProperty.call(ov, "quiz")) {
+        if (ov.quiz === null) {
+          next.quiz = null;
+        } else if (
+          ov.quiz && typeof ov.quiz === "object" &&
+          typeof ov.quiz.prompt === "string" && ov.quiz.prompt.trim() &&
+          Array.isArray(ov.quiz.options) && ov.quiz.options.length >= 2 &&
+          ov.quiz.options.every((o) => typeof o === "string" && o.trim()) &&
+          Number.isInteger(ov.quiz.correctIndex) &&
+          ov.quiz.correctIndex >= 0 && ov.quiz.correctIndex < ov.quiz.options.length
+        ) {
+          next.quiz = {
+            prompt: ov.quiz.prompt.trim(),
+            options: ov.quiz.options.map((o) => o.trim()),
+            correctIndex: ov.quiz.correctIndex,
+            explain: typeof ov.quiz.explain === "string" ? ov.quiz.explain.trim() : ""
           };
         }
-        if (!stage.minigame && Object.prototype.hasOwnProperty.call(ov, "quiz")) {
-          if (ov.quiz === null) {
-            next.quiz = null;
-          } else if (
-            ov.quiz && typeof ov.quiz === "object" &&
-            typeof ov.quiz.prompt === "string" && ov.quiz.prompt.trim() &&
-            Array.isArray(ov.quiz.options) && ov.quiz.options.length >= 2 &&
-            ov.quiz.options.every((o) => typeof o === "string" && o.trim()) &&
-            Number.isInteger(ov.quiz.correctIndex) &&
-            ov.quiz.correctIndex >= 0 && ov.quiz.correctIndex < ov.quiz.options.length
-          ) {
-            next.quiz = {
-              prompt: ov.quiz.prompt.trim(),
-              options: ov.quiz.options.map((o) => o.trim()),
-              correctIndex: ov.quiz.correctIndex,
-              explain: typeof ov.quiz.explain === "string" ? ov.quiz.explain.trim() : ""
-            };
-          }
-        }
-        return next;
-      });
-    }
+      }
+      return next;
+    });
     return prepareBook(base);
   }
 
@@ -150,10 +153,12 @@
       if (ovRaw) {
         const parsed = JSON.parse(ovRaw);
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          currentOverrides = parsed;
           return mergeOverridesOntoDefaults(parsed);
         }
       }
     } catch {}
+    currentOverrides = Object.create(null);
     return mergeOverridesOntoDefaults({});
   }
 
@@ -661,8 +666,26 @@
     getDefaultStages: () => clone(window.DEFAULT_BOOK_DATA.stages),
     getCurrentStages: () => clone(state.data.stages),
     getChallengeCount: () => state.data.stages.filter((s) => hasChallenge(s)).length,
+    getStageImages: () => ({ ...stagePaperImages }),
+    applyStageImages: (imageMap) => {
+      const next = Object.create(null);
+      if (imageMap && typeof imageMap === "object" && !Array.isArray(imageMap)) {
+        for (const [id, dataUrl] of Object.entries(imageMap)) {
+          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
+            next[id] = dataUrl;
+          }
+        }
+      }
+      stagePaperImages = next;
+      state.data.stages.forEach((stage) => {
+        stage.paperImage = typeof stagePaperImages[stage.id] === "string" ? stagePaperImages[stage.id] : "";
+      });
+      refreshPrintedSpread();
+      return { ...stagePaperImages };
+    },
     applyOverrides: (overrides) => {
       const clean = overrides && typeof overrides === "object" && !Array.isArray(overrides) ? overrides : {};
+      currentOverrides = clean;
       state.data = mergeOverridesOntoDefaults(clean);
       try {
         localStorage.setItem(OVERRIDES_KEY, JSON.stringify(clean));
@@ -1534,7 +1557,17 @@
   }
 
   function printStage(index) {
-    return window.BOOK_ARTWORK.createPrintedSpread(state.data.stages[index], state.data.stages.length);
+    const expectedIndex = index;
+    const expectedId = state.data.stages[index]?.id;
+    return window.BOOK_ARTWORK.createPrintedSpread(
+      state.data.stages[index],
+      state.data.stages.length,
+      () => {
+        if (state.currentIndex === expectedIndex && state.data.stages[state.currentIndex]?.id === expectedId) {
+          refreshPrintedSpread();
+        }
+      }
+    );
   }
 
   function refreshPrintedSpread() {
