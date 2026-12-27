@@ -904,7 +904,7 @@
     document.getElementById("webgl-fallback").hidden = false;
     renderer = { domElement: document.createElement("canvas"), shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {} };
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3930,6 +3930,10 @@
     requestAnimationFrame(animate);
     if (document.hidden) return;
     const dt = clock.getDelta();
+    if (document.getElementById("teacher-modal")?.open) {
+      coverNeedsRender = true;
+      return;
+    }
     const t = clock.elapsedTime;
     const view = document.body.dataset.view;
     const isCover = view === "cover";

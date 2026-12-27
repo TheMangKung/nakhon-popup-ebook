@@ -175,6 +175,7 @@
   let cloudOverrides = {};
   let draftBook = null;
   let cloudBookSnapshot = "";
+  let snapshotStageImages = {};
   let cloudStageImages = {};
   let draftStageImages = {};
   let selectedStageId = "";
@@ -645,9 +646,16 @@
   const MAX_STAGE_IMG_BYTES = 15 * 1024 * 1024;
   const ALLOWED_IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-  function canvasExport(canvas, mime, quality) {
+  async function canvasExport(canvas, mime, quality) {
     try {
-      return canvas.toDataURL(mime, quality);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
+      if (!blob || blob.type !== mime) return "";
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(blob);
+      });
     } catch {
       return "";
     }
@@ -665,7 +673,7 @@
       }
       const objectUrl = URL.createObjectURL(file);
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         try {
           const w0 = img.naturalWidth || img.width;
           const h0 = img.naturalHeight || img.height;
@@ -690,7 +698,7 @@
           // 1) WebP preserves transparency for PNG/WebP and compresses well
           for (const [maxDim, q] of [[920, 0.84], [720, 0.76], [560, 0.68]]) {
             const c = renderScaled(maxDim, null);
-            const url = canvasExport(c, "image/webp", q);
+            const url = await canvasExport(c, "image/webp", q);
             if (url.startsWith("data:image/webp") && url.length <= MAX_STAGE_IMG_CHARS) {
               resolve(url);
               return;
@@ -701,7 +709,7 @@
           if (file.type === "image/png" || file.type === "image/webp") {
             for (const maxDim of [600, 440]) {
               const c = renderScaled(maxDim, null);
-              const url = canvasExport(c, "image/png");
+              const url = await canvasExport(c, "image/png");
               if (url.startsWith("data:image/png") && url.length <= MAX_STAGE_IMG_CHARS) {
                 resolve(url);
                 return;
@@ -712,7 +720,7 @@
           // 3) Final fallback JPEG on warm parchment background
           for (const [maxDim, q] of [[720, 0.82], [560, 0.72]]) {
             const c = renderScaled(maxDim, "#fffaf1");
-            const url = canvasExport(c, "image/jpeg", q);
+            const url = await canvasExport(c, "image/jpeg", q);
             if (url.startsWith("data:image/jpeg") && url.length <= MAX_STAGE_IMG_CHARS) {
               resolve(url);
               return;
@@ -980,7 +988,15 @@
     positionImageOverlay(res.imageRect);
   }
 
+  let typedPreviewTimer = 0;
+  function scheduleTypedPreview() {
+    clearTimeout(typedPreviewTimer);
+    typedPreviewTimer = setTimeout(scheduleLivePreview, 140);
+  }
+
   function scheduleLivePreview() {
+    clearTimeout(typedPreviewTimer);
+    typedPreviewTimer = 0;
     if (previewRaf) return;
     previewRaf = requestAnimationFrame(renderLivePreviewNow);
   }
@@ -1073,29 +1089,34 @@
     return { __schema: 2, ...normDraft };
   }
 
-  function computeBookSnapshot(book, images) {
-    const cleanImgs = {};
-    Object.keys(images || {}).sort().forEach((k) => {
-      if (images[k]) cleanImgs[k] = images[k];
-    });
+  function computeBookSnapshot(book) {
     return JSON.stringify({
       book: {
         bookTitle: String(book?.bookTitle || "").trim(),
         bookSubtitle: String(book?.bookSubtitle || "").trim(),
         stages: (book?.stages || []).map(normalizeStageForCompare)
-      },
-      images: cleanImgs
+      }
     });
   }
 
   function hasUnsavedChanges() {
     if (!teacherPasscode || !draftBook || !cloudBookSnapshot) return false;
-    return computeBookSnapshot(draftBook, draftStageImages) !== cloudBookSnapshot;
+    const imageIds = new Set([...Object.keys(snapshotStageImages), ...Object.keys(draftStageImages)]);
+    for (const id of imageIds) {
+      if ((snapshotStageImages[id] || "") !== (draftStageImages[id] || "")) return true;
+    }
+    return computeBookSnapshot(draftBook) !== cloudBookSnapshot;
   }
 
   function updateUnsavedIndicator() {
     const dirty = hasUnsavedChanges();
     if (teUnsavedBadge) teUnsavedBadge.hidden = !dirty;
+  }
+
+  let indicatorTimer = 0;
+  function scheduleUnsavedIndicator() {
+    clearTimeout(indicatorTimer);
+    indicatorTimer = setTimeout(updateUnsavedIndicator, 160);
   }
 
   function confirmDiscardIfDirty() {
@@ -1111,7 +1132,8 @@
       stages: cloneObj(current.stages || []).map(normalizeStageForCompare)
     };
     draftStageImages = { ...cloudStageImages };
-    cloudBookSnapshot = computeBookSnapshot(draftBook, draftStageImages);
+    cloudBookSnapshot = computeBookSnapshot(draftBook);
+    snapshotStageImages = { ...draftStageImages };
     if (teBookTitle) teBookTitle.value = draftBook.bookTitle;
     if (teBookSubtitle) teBookSubtitle.value = draftBook.bookSubtitle;
     updateUnsavedIndicator();
@@ -2018,8 +2040,8 @@
     teEditorForm?.addEventListener("input", () => {
       captureCurrentFormIntoDraft();
       if (teStageCategory) teStageCategory.textContent = String(teCategory?.value || "").trim();
-      updateUnsavedIndicator();
-      scheduleLivePreview();
+      scheduleUnsavedIndicator();
+      scheduleTypedPreview();
     });
     teEditorForm?.addEventListener("change", () => {
       captureCurrentFormIntoDraft();
@@ -2240,7 +2262,7 @@
       }
       syncLayoutControlsFromStage(st);
       scheduleLivePreview();
-      updateUnsavedIndicator();
+      scheduleUnsavedIndicator();
     };
     const handleOverlayPointerUp = (e) => {
       if (!imgDragState || e.pointerId !== imgDragState.pointerId) return;
@@ -2305,12 +2327,14 @@
     teImgUploadBtn?.addEventListener("click", () => teImgFile?.click());
     teImgFile?.addEventListener("change", async () => {
       const file = teImgFile.files?.[0];
+      const stageId = selectedStageId;
       teImgFile.value = "";
       if (!file || !selectedStageId) return;
       if (teImgUploadBtn) teImgUploadBtn.disabled = true;
       try {
         const dataUrl = await compressImageFile(file);
-        draftStageImages[selectedStageId] = dataUrl;
+        if (!draftBook?.stages.some((stage) => stage.id === stageId)) return;
+        draftStageImages[stageId] = dataUrl;
         updateStageImagePreview();
         renderEditorStageList();
         updateUnsavedIndicator();
