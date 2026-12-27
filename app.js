@@ -350,9 +350,13 @@
     let streak = 0;
     let bestStreak = 0;
     let progressResetAt = 0;
+    let lastStageId = "";
+    let lastVisitedAt = 0;
     try {
       const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null");
       progressResetAt = Number(saved?.resetAt) || 0;
+      lastStageId = typeof saved?.lastStageId === "string" ? saved.lastStageId : "";
+      lastVisitedAt = Number(saved?.lastVisitedAt) || 0;
       const read = saved?.read || JSON.parse(localStorage.getItem(LEGACY_READ_KEY) || "[]");
       if (Array.isArray(read)) read.filter((id) => typeof id === "string").forEach((id) => readIds.add(id));
       if (!saved) {
@@ -375,7 +379,7 @@
       if (Number.isInteger(saved?.streak) && saved.streak >= 0) streak = saved.streak;
       if (Number.isInteger(saved?.bestStreak) && saved.bestStreak >= 0) bestStreak = saved.bestStreak;
     } catch {}
-    return { readIds, stars, mistakes, stageScores, score, streak, bestStreak, progressResetAt };
+    return { readIds, stars, mistakes, stageScores, score, streak, bestStreak, progressResetAt, lastStageId, lastVisitedAt };
   }
 
   function loadSfxEnabled() {
@@ -801,7 +805,9 @@
       score: state.score,
       streak: state.streak,
       bestStreak: state.bestStreak,
-      resetAt: state.progressResetAt
+      resetAt: state.progressResetAt,
+      lastStageId: state.lastStageId,
+      lastVisitedAt: state.lastVisitedAt
     };
     try {
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(payload));
@@ -821,6 +827,12 @@
       state.bestStreak = 0;
       state.currentIndex = 0;
       state.progressResetAt = Number(saved.resetAt);
+      state.lastStageId = "";
+      state.lastVisitedAt = 0;
+    }
+    if (typeof saved.lastStageId === "string" && Number(saved.lastVisitedAt) > state.lastVisitedAt) {
+      state.lastStageId = saved.lastStageId;
+      state.lastVisitedAt = Number(saved.lastVisitedAt);
     }
     if (Array.isArray(saved.read)) {
       saved.read.filter((id) => typeof id === "string").forEach((id) => state.readIds.add(id));
@@ -854,11 +866,17 @@
         score: state.score,
         streak: state.streak,
         bestStreak: state.bestStreak,
-        resetAt: state.progressResetAt
+        resetAt: state.progressResetAt,
+        lastStageId: state.lastStageId,
+        lastVisitedAt: state.lastVisitedAt
       }));
     } catch {}
     renderKahootHud();
     renderPageSelectAndProgress();
+    if (document.body.dataset.view === "cover") {
+      const start = document.getElementById("cover-start-btn");
+      if (start) start.textContent = state.lastStageId ? "อ่านต่อ" : "เปิดหนังสือ";
+    }
     if (document.body.dataset.view === "map") renderMap();
     if (state.isOpen) {
       renderStorySheet();
@@ -1910,6 +1928,7 @@
 
   function finishTurn(index) {
     state.currentIndex = index;
+    rememberStage(index);
     setLessonSection("read");
     renderStorySheet();
     renderPageSelectAndProgress();
@@ -2330,10 +2349,20 @@
   }
 
   function resumeStageIndex() {
+    const last = state.data.stages.findIndex((stage) => stage.id === state.lastStageId);
+    if (last >= 0 && last <= firstIncomplete()) return last;
     const index = state.data.stages.findIndex((stage) =>
       hasChallenge(stage) ? !state.stars[stage.id] : !state.readIds.has(stage.id)
     );
     return index < 0 ? state.data.stages.length - 1 : index;
+  }
+
+  function rememberStage(index) {
+    const id = state.data.stages[index]?.id;
+    if (!id || id === state.lastStageId) return;
+    state.lastStageId = id;
+    state.lastVisitedAt = Date.now();
+    saveProgress();
   }
 
   function stageStatus(index, frontier = firstIncomplete()) {
@@ -2935,6 +2964,7 @@
   function openBook(idx = 0, animateCover = false) {
     state.currentIndex = idx;
     state.isOpen = true;
+    rememberStage(idx);
     document.body.dataset.view = "book";
     setLessonSection("read");
     setMode(webglAvailable ? state.preferredMode : "book", animateCover);
@@ -3210,7 +3240,7 @@
       frameCover(false);
     }
     const button = document.getElementById("cover-start-btn");
-    button.firstChild.nodeValue = "เปิดหนังสือ";
+    button.firstChild.nodeValue = state.lastStageId ? "อ่านต่อ" : "เปิดหนังสือ";
     if (focus) button.focus({ preventScroll: true });
     else if (webglAvailable) updateCoverFraming(true, 1);
     mascot?.notifyViewChange();
@@ -3245,7 +3275,7 @@
 
   function openFromCover() {
     if (state.travelling || document.body.dataset.view !== "cover") return;
-    openBook(0, !map.motion.matches);
+    openBook(resumeStageIndex(), !map.motion.matches);
     if (!webglAvailable) return;
     const paper = state.mode === "paper";
     if (!paper) {
@@ -3282,6 +3312,7 @@
     const forward = index > state.currentIndex;
     const commit = () => {
       state.currentIndex = index;
+      rememberStage(index);
       clearSpotlight();
       if (state.mode === "popup") {
         rebuildStageVisuals(state.data.stages[index]);
@@ -3336,6 +3367,7 @@
     const nextStage = state.data.stages[index];
     const finishCommit = () => {
       state.currentIndex = index;
+      rememberStage(index);
       clearSpotlight();
       setLessonSection("read");
       renderStorySheet();
@@ -4239,6 +4271,8 @@
     state.streak = 0;
     state.bestStreak = 0;
     state.currentIndex = 0;
+    state.lastStageId = "";
+    state.lastVisitedAt = 0;
     if (els.readerOptions) els.readerOptions.open = false;
     if (kahootEls.victoryModal?.open) kahootEls.victoryModal.close();
     if (els.storySheet?.open) setStoryOpen(false);
