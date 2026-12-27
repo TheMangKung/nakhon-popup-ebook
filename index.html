@@ -14,17 +14,38 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=btn-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=btn-1" />
+  <link rel="stylesheet" href="auth.css?v=redesign-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover">
   <!-- หน้าล็อกอิน Google + กรอกข้อมูลนักเรียน (ก่อนเข้าหน้าปกหนังสือ) -->
   <section id="auth-gate" class="auth-gate" aria-label="เข้าสู่ระบบนักเรียน">
     <div class="auth-card">
-      <span class="auth-badge">สมุดภาพเมืองคอน · ป.ประถม</span>
-      <h1 class="auth-title">ณ ฅอนแห่งศรัทธา</h1>
-      <p class="auth-subtitle">มนตราบรมมหาธาตุ</p>
-      <hr class="auth-divider" />
+      <div class="auth-header">
+        <div class="auth-emblem" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
+            <path d="M20 4.5 22.1 13.5 25 22.5H15L17.9 13.5 20 4.5Z" fill="#C68B2C"/>
+            <path d="M12.5 25.5C12.5 20.6 15.8 18 20 18C24.2 18 27.5 20.6 27.5 25.5V27.5H12.5V25.5Z" fill="#C68B2C"/>
+            <rect x="9.5" y="27.5" width="21" height="3" rx="1" fill="#A66F1E"/>
+            <rect x="6.5" y="30.5" width="27" height="3.5" rx="1.2" fill="#8C5B16"/>
+          </svg>
+        </div>
+        <div class="auth-brand">
+          <h1 class="auth-title">ณ ฅอนแห่งศรัทธา</h1>
+          <p class="auth-subtitle">มนตราบรมมหาธาตุ</p>
+        </div>
+      </div>
+
+      <ol id="auth-stepper" class="auth-stepper" aria-label="ขั้นตอนการเข้าใช้งาน" hidden>
+        <li id="auth-step-ind-1" class="auth-step-item">
+          <span class="auth-step-num" aria-hidden="true">1</span>
+          <span>เข้าสู่ระบบ</span>
+        </li>
+        <li id="auth-step-ind-2" class="auth-step-item">
+          <span class="auth-step-num" aria-hidden="true">2</span>
+          <span>ข้อมูลนักเรียน</span>
+        </li>
+      </ol>
 
       <div id="auth-step-loading" class="auth-step auth-loading">
         <div class="auth-spinner" aria-hidden="true"></div>
@@ -32,7 +53,8 @@
       </div>
 
       <div id="auth-step-login" class="auth-step" hidden>
-        <p class="auth-lead">เข้าสู่ระบบด้วยบัญชี Google เพื่อบันทึกชื่อ ชั้น เลขที่ โรงเรียน และคะแนนควิซของคุณไว้ดูย้อนหลังได้ทุกเครื่องครับ</p>
+        <h2 class="auth-step-heading">เข้าสู่ระบบนักเรียน</h2>
+        <p class="auth-lead">ใช้บัญชี Google เพื่อบันทึกคะแนนและดาวสะสม</p>
         <button id="auth-google-btn" class="auth-google-btn" type="button">
           <svg class="auth-google-icon" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
@@ -42,11 +64,11 @@
           </svg>
           <span>เข้าสู่ระบบด้วย Google</span>
         </button>
-        <div id="auth-login-error" class="auth-error" style="margin-top:12px" role="alert" hidden></div>
-        <p class="auth-hint">ข้อมูลจะถูกเก็บอย่างปลอดภัยสำหรับบันทึกผลการเรียนรู้เท่านั้น</p>
+        <div id="auth-login-error" class="auth-error" role="alert" hidden></div>
       </div>
 
       <div id="auth-step-profile" class="auth-step" hidden>
+        <h2 id="auth-profile-heading" class="auth-step-heading">กรอกข้อมูลนักเรียน</h2>
         <div class="auth-account-bar">
           <span id="auth-account-email" class="auth-account-email"></span>
           <button id="auth-switch-account-btn" class="auth-link-btn" type="button">เปลี่ยนบัญชี</button>
@@ -54,28 +76,32 @@
         <form id="auth-profile-form" class="auth-form" novalidate>
           <label class="auth-field">
             <span>ชื่อ-นามสกุล</span>
-            <input id="auth-full-name" type="text" placeholder="เช่น เด็กชายสมชาย ใจดี" autocomplete="name" required />
+            <input id="auth-full-name" type="text" placeholder="เช่น เด็กชายสมชาย ใจดี" autocomplete="name" aria-describedby="auth-full-name-err" required />
+            <span id="auth-full-name-err" class="auth-field-error" role="alert" hidden></span>
           </label>
           <div class="auth-row-2">
             <label class="auth-field">
               <span>ชั้น</span>
-              <input id="auth-grade" type="text" placeholder="เช่น ป.5/2" required />
+              <input id="auth-grade" type="text" placeholder="เช่น ป.5/2" aria-describedby="auth-grade-err" required />
+              <span id="auth-grade-err" class="auth-field-error" role="alert" hidden></span>
             </label>
             <label class="auth-field">
               <span>เลขที่</span>
-              <input id="auth-student-no" type="text" inputmode="numeric" placeholder="เช่น 12" required />
+              <input id="auth-student-no" type="text" inputmode="numeric" placeholder="เช่น 12" aria-describedby="auth-student-no-err" required />
+              <span id="auth-student-no-err" class="auth-field-error" role="alert" hidden></span>
             </label>
           </div>
           <label class="auth-field">
             <span>โรงเรียน</span>
-            <input id="auth-school" type="text" placeholder="เช่น โรงเรียนวัดพระมหาธาตุ" required />
+            <input id="auth-school" type="text" placeholder="เช่น โรงเรียนวัดพระมหาธาตุ" aria-describedby="auth-school-err" required />
+            <span id="auth-school-err" class="auth-field-error" role="alert" hidden></span>
           </label>
           <div id="auth-profile-error" class="auth-error" role="alert" hidden></div>
           <div class="auth-actions">
-            <button id="auth-submit-btn" class="auth-submit-btn" type="submit">บันทึกข้อมูลและเข้าสู่หนังสือ →</button>
+            <button id="auth-submit-btn" class="auth-submit-btn" type="submit">เริ่มอ่านหนังสือ</button>
             <div id="auth-edit-actions" class="auth-secondary-row" hidden>
-              <button id="auth-cancel-edit-btn" class="pill-btn" type="button">กลับเข้าหนังสือ</button>
-              <button id="auth-logout-btn" class="pill-btn danger" type="button">ออกจากระบบ</button>
+              <button id="auth-cancel-edit-btn" class="pill-btn auth-secondary-btn" type="button">กลับเข้าหนังสือ</button>
+              <button id="auth-logout-btn" class="pill-btn danger auth-secondary-btn" type="button">ออกจากระบบ</button>
             </div>
           </div>
         </form>
@@ -471,7 +497,7 @@
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=anim-1"></script>
+  <script src="auth.js?v=redesign-1"></script>
   <script src="app.js?v=anim-1"></script>
 </body>
 </html>

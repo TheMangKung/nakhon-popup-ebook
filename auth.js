@@ -11,9 +11,14 @@
   const PROGRESS_KEY = "nakhon_popup_ebook_game_v1";
 
   const gate = document.getElementById("auth-gate");
+  const authCard = gate?.querySelector(".auth-card");
+  const stepper = document.getElementById("auth-stepper");
+  const stepInd1 = document.getElementById("auth-step-ind-1");
+  const stepInd2 = document.getElementById("auth-step-ind-2");
   const stepLoading = document.getElementById("auth-step-loading");
   const stepLogin = document.getElementById("auth-step-login");
   const stepProfile = document.getElementById("auth-step-profile");
+  const profileHeading = document.getElementById("auth-profile-heading");
   const googleBtn = document.getElementById("auth-google-btn");
   const loginError = document.getElementById("auth-login-error");
   const profileForm = document.getElementById("auth-profile-form");
@@ -23,6 +28,12 @@
   const inputGrade = document.getElementById("auth-grade");
   const inputNo = document.getElementById("auth-student-no");
   const inputSchool = document.getElementById("auth-school");
+  const PROFILE_FIELDS = [
+    { input: inputName, err: document.getElementById("auth-full-name-err"), msg: "กรุณากรอกชื่อ-นามสกุล" },
+    { input: inputGrade, err: document.getElementById("auth-grade-err"), msg: "กรุณากรอกชั้น" },
+    { input: inputNo, err: document.getElementById("auth-student-no-err"), msg: "กรุณากรอกเลขที่" },
+    { input: inputSchool, err: document.getElementById("auth-school-err"), msg: "กรุณากรอกโรงเรียน" }
+  ];
   const profileError = document.getElementById("auth-profile-error");
   const submitBtn = document.getElementById("auth-submit-btn");
   const editActions = document.getElementById("auth-edit-actions");
@@ -59,13 +70,51 @@
   let teacherPasscode = "";
   let teacherRows = [];
 
+  function setFieldError(input, errEl, message) {
+    if (input) {
+      input.classList.toggle("is-invalid", Boolean(message));
+      if (message) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    }
+    if (errEl) {
+      errEl.textContent = message || "";
+      errEl.hidden = !message;
+    }
+  }
+
+  function clearAllFieldErrors() {
+    PROFILE_FIELDS.forEach(({ input, err }) => setFieldError(input, err, ""));
+  }
+
   function showStep(step) {
     if (!gate) return;
     gate.classList.remove("is-leaving");
     gate.hidden = false;
+    authCard?.classList.toggle("is-profile-step", step === "profile");
     stepLoading.hidden = step !== "loading";
     stepLogin.hidden = step !== "login";
     stepProfile.hidden = step !== "profile";
+    if (stepper && stepInd1 && stepInd2) {
+      if (step === "loading" || (step === "profile" && (editingExisting || currentProfile))) {
+        stepper.hidden = true;
+      } else if (step === "login") {
+        stepper.hidden = false;
+        stepInd1.classList.add("is-active");
+        stepInd1.classList.remove("is-done");
+        stepInd1.setAttribute("aria-current", "step");
+        stepInd2.classList.remove("is-active", "is-done");
+        stepInd2.removeAttribute("aria-current");
+      } else if (step === "profile") {
+        stepper.hidden = false;
+        stepInd1.classList.remove("is-active");
+        stepInd1.classList.add("is-done");
+        stepInd1.removeAttribute("aria-current");
+        stepInd2.classList.add("is-active");
+        stepInd2.classList.remove("is-done");
+        stepInd2.setAttribute("aria-current", "step");
+      }
+    }
+    clearAllFieldErrors();
     if (loginError) loginError.hidden = true;
     if (profileError) profileError.hidden = true;
   }
@@ -128,7 +177,8 @@
     inputNo.value = profile?.student_no || "";
     inputSchool.value = profile?.school || "";
     editActions.hidden = !profile;
-    submitBtn.textContent = profile ? "บันทึกการแก้ไข ✓" : "บันทึกข้อมูลและเข้าสู่หนังสือ →";
+    if (profileHeading) profileHeading.textContent = profile ? "แก้ไขข้อมูลนักเรียน" : "กรอกข้อมูลนักเรียน";
+    submitBtn.textContent = profile ? "บันทึกการแก้ไข" : "เริ่มอ่านหนังสือ";
   }
 
   function formatAuthError(err) {
@@ -218,8 +268,15 @@
     const student_no = inputNo.value.trim();
     const school = inputSchool.value.trim();
 
-    if (!full_name || !grade || !student_no || !school) {
-      showError(profileError, "กรุณากรอกข้อมูลให้ครบทั้ง 4 ช่อง (ชื่อ-นามสกุล, ชั้น, เลขที่, โรงเรียน)");
+    let firstInvalid = null;
+    PROFILE_FIELDS.forEach(({ input, err, msg }) => {
+      const empty = !input?.value.trim();
+      setFieldError(input, err, empty ? msg : "");
+      if (empty && !firstInvalid) firstInvalid = input;
+    });
+    if (firstInvalid) {
+      profileError.hidden = true;
+      firstInvalid.focus({ preventScroll: true });
       return;
     }
 
@@ -492,6 +549,11 @@
 
     googleBtn?.addEventListener("click", handleGoogleLogin);
     profileForm?.addEventListener("submit", handleProfileSubmit);
+    PROFILE_FIELDS.forEach(({ input, err }) => {
+      input?.addEventListener("input", () => {
+        if (input.value.trim()) setFieldError(input, err, "");
+      });
+    });
     switchAccountBtn?.addEventListener("click", signOut);
     logoutBtn?.addEventListener("click", signOut);
     cancelEditBtn?.addEventListener("click", hideGate);
