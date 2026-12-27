@@ -885,6 +885,7 @@
   };
 
   window.BOOK_CONTENT_API = {
+    resolveOverrides: (overrides) => mergeOverridesOntoDefaults(overrides),
     getDefaultBook: () => clone(window.DEFAULT_BOOK_DATA),
     getCurrentBook: () => clone(state.data),
     getDefaultStages: () => clone(window.DEFAULT_BOOK_DATA.stages),

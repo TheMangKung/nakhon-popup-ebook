@@ -176,6 +176,9 @@
   let cloudOverrides = {};
   let draftBook = null;
   let cloudBookSnapshot = "";
+  let editorBaseBook = null;
+  let sharedSaveBusy = false;
+  let lastSharedNotice = "";
   let snapshotStageImages = {};
   let snapshotExtraImages = new Map();
   let cloudStageImages = {};
@@ -1276,6 +1279,7 @@
       bookSubtitle: current.bookSubtitle || "",
       stages: cloneObj(current.stages || []).map(normalizeStageForCompare)
     };
+    editorBaseBook = cloneObj(draftBook);
     draftStageImages = { ...cloudStageImages };
     cloudBookSnapshot = computeBookSnapshot(draftBook);
     snapshotStageImages = { ...draftStageImages };
@@ -1966,6 +1970,93 @@
     });
   }
 
+  function comparableBook(book) {
+    return {
+      bookTitle: String(book.bookTitle || "").trim(),
+      bookSubtitle: String(book.bookSubtitle || "").trim(),
+      stages: (book.stages || []).map((stage) => normalizeStageForCompare(stage))
+    };
+  }
+
+  async function readSharedEditorState() {
+    const [bookResult, imagesResult] = await Promise.all([
+      client.from("book_content_overrides").select("stage_overrides").eq("id", 1).single(),
+      client.from("book_stage_images").select("stage_id, image_data")
+    ]);
+    if (bookResult.error) throw bookResult.error;
+    if (imagesResult.error) throw imagesResult.error;
+    const overrides = bookResult.data.stage_overrides || {};
+    const images = {};
+    for (const row of imagesResult.data || []) {
+      if (row.stage_id && row.image_data) images[row.stage_id] = row.image_data;
+    }
+    const book = window.BOOK_CONTENT_API.resolveOverrides(overrides);
+    return { overrides, images, book: comparableBook(book) };
+  }
+
+  async function saveSharedEditorDraft() {
+    const base = comparableBook(editorBaseBook);
+    const local = comparableBook(draftBook);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const remote = await readSharedEditorState();
+      const merged = window.BookMerge.mergeBooks(base, local, remote.book);
+      const images = window.BookMerge.mergeImages(snapshotStageImages, draftStageImages, remote.images);
+      const conflicts = [...merged.conflicts, ...images.conflicts.map((id) => `รูปภาพหน้า ${id}`)];
+      if (conflicts.length) {
+        showTeStatus(`พบการแก้ไขซ้อนกันที่ ${conflicts.join(", ")} กรุณาเก็บงานของคุณไว้ แล้วเปิดตัวแก้ไขใหม่เพื่อเทียบกับข้อมูลล่าสุด`, false);
+        return false;
+      }
+      const invalid = validateDraftBook(merged.book);
+      if (invalid) {
+        showTeStatus(invalid.msg, false);
+        return false;
+      }
+      const payload = buildV2PayloadFromBook(merged.book);
+      if (payload.__schema === 2 && remote.overrides.bookMeta) {
+        for (const key of ["coverTagline", "coverAuthorNote"]) {
+          if (typeof remote.overrides.bookMeta[key] === "string") payload.bookMeta[key] = remote.overrides.bookMeta[key];
+        }
+      }
+      const { data, error } = await client.rpc("save_book_collaborative", {
+        input_passcode: teacherPasscode,
+        expected_overrides: remote.overrides,
+        new_overrides: payload,
+        image_changes: images.changes
+      });
+      if (error) throw error;
+      if (!data?.ok) continue;
+      cloudOverrides = payload;
+      cloudStageImages = images.images;
+      window.BOOK_CONTENT_API.applyOverrides(cloudOverrides);
+      window.BOOK_CONTENT_API.applyStageImages(cloudStageImages);
+      return true;
+    }
+    showTeStatus("มีการบันทึกพร้อมกันหลายครั้ง กรุณาลองบันทึกอีกครั้ง งานของคุณยังอยู่", false);
+    return false;
+  }
+
+  async function checkSharedEditorUpdates() {
+    if (!client || !teacherPasscode || !draftBook || !editorBaseBook ||
+        teacherDashboard.hidden || activeTeacherTab !== "editor" || sharedSaveBusy || document.hidden) return;
+    try {
+      const { data, error } = await client.from("book_content_overrides")
+        .select("stage_overrides").eq("id", 1).single();
+      if (error || !data || sharedSaveBusy || !editorBaseBook || !draftBook) return;
+      const remote = comparableBook(window.BOOK_CONTENT_API.resolveOverrides(data.stage_overrides || {}));
+      const base = comparableBook(editorBaseBook);
+      const local = comparableBook(draftBook);
+      const result = window.BookMerge.mergeBooks(base, local, remote);
+      const notice = result.conflicts.length ? result.conflicts.join(", ") : "";
+      if (notice && notice !== lastSharedNotice) {
+        showTeStatus(`พบการแก้ไขซ้อนกันที่ ${notice} กรุณาตรวจสอบก่อนบันทึก งานที่พิมพ์ยังอยู่`, false);
+      }
+      lastSharedNotice = notice;
+    } catch {}
+  }
+
+  window.addEventListener("focus", checkSharedEditorUpdates);
+  window.setInterval(checkSharedEditorUpdates, 60000);
+
   async function handleEditorSave(e) {
     e.preventDefault();
     if (!draftBook) return;
@@ -1981,39 +2072,21 @@
       return;
     }
 
-    const v2Payload = buildV2PayloadFromBook(draftBook);
-    const overridesChanged = JSON.stringify(v2Payload) !== JSON.stringify(cloudOverrides);
-    const imagesDiffCount = [...new Set([...Object.keys(cloudStageImages), ...Object.keys(draftStageImages)])]
-      .filter((id) => (cloudStageImages[id] || "") !== (draftStageImages[id] || "")).length;
-
+    sharedSaveBusy = true;
     setEditorBusy(true);
     try {
-      if (overridesChanged || !imagesDiffCount) {
-        const ok = await persistOverridesToCloud(
-          v2Payload,
-          imagesDiffCount ? "กำลังบันทึกรูปภาพขึ้นระบบ..." : ""
-        );
-        if (!ok) return;
-      }
-
-      if (imagesDiffCount) {
-        const res = await syncStageImageChanges(draftStageImages);
-        if (!res.ok) {
-          const msg = String(res.error?.message || res.error);
-          showTeStatus(/INVALID_PASSCODE/i.test(msg)
-            ? "รหัสผ่านครูไม่ถูกต้อง กรุณาล็อกออกแล้วเข้าใหม่"
-            : /INVALID_IMAGE_DATA/i.test(msg)
-              ? "ไฟล์รูปภาพไม่ถูกต้องหรือมีขนาดใหญ่เกินกำหนด"
-              : `บันทึกรูปภาพไม่สำเร็จ: ${msg}`, false);
-          return;
-        }
-      }
-
+      if (!await saveSharedEditorDraft()) return;
       initDraftFromCurrentCloud();
       renderEditorStageList();
       if (selectedStageId && getSelectedStageIndex() >= 0) loadEditorFormForStage(selectedStageId);
       showTeStatus(`บันทึกหนังสือ (${draftBook.stages.length} หน้า) ขึ้นระบบแล้ว นักเรียนทุกคนจะเห็นข้อมูลใหม่ทันที`, true);
+    } catch (err) {
+      const msg = String(err?.message || err);
+      showTeStatus(/save_book_collaborative|PGRST202/i.test(msg)
+        ? "ยังไม่ได้เปิดระบบบันทึกร่วมกันในฐานข้อมูล กรุณาติดตั้ง SQL migration ก่อน งานของคุณยังอยู่"
+        : `บันทึกไม่สำเร็จ: ${msg}`, false);
     } finally {
+      sharedSaveBusy = false;
       setEditorBusy(false);
       renderEditorStageList();
       updateStageImagePreview();
@@ -2039,13 +2112,26 @@
     if (!window.confirm("คืนค่าชื่อหนังสือ เนื้อหา ควิซ ลำดับหน้า และรูปภาพทั้งหมดกลับเป็นค่าเริ่มต้นใช่ไหม?")) return;
     setEditorBusy(true);
     try {
-      const ok = await persistOverridesToCloud({}, "กำลังคืนค่ารูปภาพทั้งเล่ม...");
-      if (!ok) return;
-      const { error } = await client.rpc("clear_all_book_stage_images", { input_passcode: teacherPasscode });
-      if (error) {
-        showTeStatus(`คืนค่าข้อความแล้ว แต่ลบรูปภาพไม่สำเร็จ: ${String(error.message || error)}`, false);
+      const remote = await readSharedEditorState();
+      const sameBook = window.BookMerge.equal(remote.book, comparableBook(editorBaseBook));
+      const sameImages = window.BookMerge.mergeImages(snapshotStageImages, {}, remote.images);
+      if (!sameBook || sameImages.conflicts.length ||
+          !window.BookMerge.equal(Object.keys(snapshotStageImages).sort(), Object.keys(remote.images).sort())) {
+        showTeStatus("มีผู้แก้ไขหนังสือหรือรูปภาพหลังจากคุณเปิดตัวแก้ไข กรุณาเปิดข้อมูลล่าสุดก่อนคืนค่าทั้งเล่ม", false);
         return;
       }
+      const changes = Object.fromEntries(Object.entries(remote.images).map(([id, value]) => [id, { expected: value, value: "" }]));
+      const { data, error } = await client.rpc("save_book_collaborative", {
+        input_passcode: teacherPasscode, expected_overrides: remote.overrides,
+        new_overrides: {}, image_changes: changes
+      });
+      if (error) throw error;
+      if (!data?.ok) {
+        showTeStatus("มีผู้บันทึกข้อมูลพร้อมกัน กรุณาเปิดข้อมูลล่าสุดก่อนคืนค่าทั้งเล่ม", false);
+        return;
+      }
+      cloudOverrides = {};
+      window.BOOK_CONTENT_API.applyOverrides({});
       cloudStageImages = {};
       draftStageImages = {};
       window.BOOK_CONTENT_API?.applyStageImages({});
@@ -2054,6 +2140,8 @@
       renderEditorStageList();
       if (selectedStageId) loadEditorFormForStage(selectedStageId);
       showTeStatus("คืนค่าหนังสือและรูปภาพทั้งเล่มกลับเป็นค่าเริ่มต้นแล้ว", true);
+    } catch (err) {
+      showTeStatus(`คืนค่าไม่สำเร็จ: ${String(err?.message || err)}`, false);
     } finally {
       setEditorBusy(false);
       renderEditorStageList();
