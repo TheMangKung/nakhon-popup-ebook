@@ -334,7 +334,8 @@ window.DEFAULT_BOOK_DATA = {
           "เป็นสถานที่จัดการแข่งขันกีฬา",
           "เป็นแหล่งผลิตเครื่องมือเกษตรกรรม"
         ],
-        "correctIndex": 1
+        "correctIndex": 1,
+        "explain": "วัดพระมหาธาตุวรมหาวิหารเป็นศูนย์รวมใจและความศรัทธาทางพระพุทธศาสนาของชาวเมืองนครมาตั้งแต่โบราณ"
       },
       "popupSceneConfig": {
         "sceneKey": "chedi",
@@ -429,7 +430,8 @@ window.DEFAULT_BOOK_DATA = {
           "ใช้ป้องกันเมืองจากข้าศึกและการรุกราน",
           "ใช้เป็นตลาดค้าขายระหว่างเมือง"
         ],
-        "correctIndex": 2
+        "correctIndex": 2,
+        "explain": "ในอดีตกำแพงเมืองเก่าสร้างขึ้นเพื่อปกป้องบ้านเมืองจากข้าศึกและการรุกราน"
       },
       "popupSceneConfig": {
         "sceneKey": "gate",
@@ -473,16 +475,66 @@ window.DEFAULT_BOOK_DATA = {
         "type": "stir-yaku",
         "title": "มินิเกมกวนข้าวยาคู",
         "ingredients": [
-          { "id": "rice-milk", "label": "น้ำนมข้าว", "icon": "🥛", "color": "#f6f0dc" },
-          { "id": "pandan", "label": "ใบเตย", "icon": "🌿", "color": "#6ea95e" },
-          { "id": "flour", "label": "แป้ง", "icon": "🌾", "color": "#efe3c2" },
-          { "id": "honey", "label": "น้ำผึ้ง", "icon": "🍯", "color": "#e5a333" },
-          { "id": "coconut", "label": "มะพร้าว", "icon": "🥥", "color": "#faf6ed" },
-          { "id": "corn", "label": "ข้าวโพด", "icon": "🌽", "color": "#f2c84b" },
-          { "id": "taro", "label": "เผือก", "icon": "🟣", "color": "#b497c4" },
-          { "id": "yam", "label": "มัน", "icon": "🍠", "color": "#d68c5e" },
-          { "id": "fruit", "label": "ผลไม้", "icon": "🍓", "color": "#df686c" },
-          { "id": "palm-sugar", "label": "น้ำตาลมะพร้าว", "icon": "🍬", "color": "#b97a3d" }
+          {
+            "id": "rice-milk",
+            "label": "น้ำนมข้าว",
+            "icon": "🥛",
+            "color": "#f6f0dc"
+          },
+          {
+            "id": "pandan",
+            "label": "ใบเตย",
+            "icon": "🌿",
+            "color": "#6ea95e"
+          },
+          {
+            "id": "flour",
+            "label": "แป้ง",
+            "icon": "🌾",
+            "color": "#efe3c2"
+          },
+          {
+            "id": "honey",
+            "label": "น้ำผึ้ง",
+            "icon": "🍯",
+            "color": "#e5a333"
+          },
+          {
+            "id": "coconut",
+            "label": "มะพร้าว",
+            "icon": "🥥",
+            "color": "#faf6ed"
+          },
+          {
+            "id": "corn",
+            "label": "ข้าวโพด",
+            "icon": "🌽",
+            "color": "#f2c84b"
+          },
+          {
+            "id": "taro",
+            "label": "เผือก",
+            "icon": "🟣",
+            "color": "#b497c4"
+          },
+          {
+            "id": "yam",
+            "label": "มัน",
+            "icon": "🍠",
+            "color": "#d68c5e"
+          },
+          {
+            "id": "fruit",
+            "label": "ผลไม้",
+            "icon": "🍓",
+            "color": "#df686c"
+          },
+          {
+            "id": "palm-sugar",
+            "label": "น้ำตาลมะพร้าว",
+            "icon": "🍬",
+            "color": "#b97a3d"
+          }
         ]
       },
       "popupSceneConfig": {
@@ -529,7 +581,8 @@ window.DEFAULT_BOOK_DATA = {
           "นำผ้าไปจำหน่ายในงานวัด",
           "นำผ้าไปห่มองค์พระบรมธาตุเจดีย์เพื่อถวายเป็นพุทธบูชา"
         ],
-        "correctIndex": 3
+        "correctIndex": 3,
+        "explain": "ชาวนครแห่ผ้าพระบฏขึ้นห่มองค์พระบรมธาตุเจดีย์เพื่อถวายเป็นพุทธบูชา เหมือนได้เข้าเฝ้าพระพุทธเจ้า"
       },
       "popupSceneConfig": {
         "sceneKey": "procession",
@@ -575,7 +628,8 @@ window.DEFAULT_BOOK_DATA = {
           "การจุดไฟเพื่อเฉลิมฉลองปีใหม่",
           "การเผาเครื่องสักการะในวัด"
         ],
-        "correctIndex": 1
+        "correctIndex": 1,
+        "explain": "ประเพณีให้ทานไฟคือการก่อไฟและถวายอาหารร้อน ๆ แด่พระสงฆ์ในช่วงอากาศหนาว"
       },
       "popupSceneConfig": {
         "sceneKey": "fire",
@@ -662,7 +716,8 @@ window.DEFAULT_BOOK_DATA = {
           "เป็นวัตถุที่เกี่ยวข้องกับเหรียญหรือเงินตราโบราณ",
           "เป็นภาชนะสำหรับใส่อาหาร"
         ],
-        "correctIndex": 2
+        "correctIndex": 2,
+        "explain": "หัวนะโมเคยใช้เป็นเหรียญหรือเงินตราโบราณของเมืองนคร ก่อนนิยมนำมาทำเครื่องประดับและเครื่องราง"
       },
       "popupSceneConfig": {
         "sceneKey": "namo",
@@ -709,7 +764,8 @@ window.DEFAULT_BOOK_DATA = {
           "สถานีรถไฟนครศรีธรรมราช",
           "พิพิธภัณฑสถานแห่งชาติ"
         ],
-        "correctIndex": 0
+        "correctIndex": 0,
+        "explain": "จตุคาม-รามเทพเกี่ยวข้องกับศาลหลักเมืองนครศรีธรรมราช ซึ่งเป็นจุดเริ่มต้นการสร้างวัตถุมงคลรุ่นแรกปี พ.ศ. 2530"
       },
       "popupSceneConfig": {
         "sceneKey": "pillar",
@@ -755,7 +811,8 @@ window.DEFAULT_BOOK_DATA = {
           "การสานเส้นหวาย",
           "การทอผ้าที่มีลวดลายประณีตและสวยงาม"
         ],
-        "correctIndex": 3
+        "correctIndex": 3,
+        "explain": "ผ้ายกเมืองนครโดดเด่นเรื่องการทอผ้าที่มีลวดลายละเอียด ประณีต และสวยงามมาก"
       },
       "popupSceneConfig": {
         "sceneKey": "fabric",
@@ -801,7 +858,8 @@ window.DEFAULT_BOOK_DATA = {
           "การนำเส้นไหมมาถักเป็นเครื่องประดับ",
           "การนำดินเหนียวมาปั้นเป็นภาชนะ"
         ],
-        "correctIndex": 1
+        "correctIndex": 1,
+        "explain": "เครื่องถมคือการสลักลวดลายบนเนื้อเงินแล้วถมน้ำยาโลหะผสมสีดำลงในร่องให้ลายเด่นสวย"
       },
       "popupSceneConfig": {
         "sceneKey": "niello",
@@ -847,7 +905,8 @@ window.DEFAULT_BOOK_DATA = {
           "เถาวัลย์ย่านลิเภา",
           "ก้านมะพร้าว"
         ],
-        "correctIndex": 2
+        "correctIndex": 2,
+        "explain": "กระเป๋าย่านลิเภาสานขึ้นจากเถาวัลย์ย่านลิเภาในท้องถิ่นที่มีความเหนียวและทนทาน"
       },
       "popupSceneConfig": {
         "sceneKey": "yanlipao",
@@ -893,7 +952,8 @@ window.DEFAULT_BOOK_DATA = {
           "น้ำมะขามเปียก",
           "น้ำส้มโหนด"
         ],
-        "correctIndex": 3
+        "correctIndex": 3,
+        "explain": "ต้มส้มโหนดได้รสเปรี้ยวหอมเฉพาะตัวจากน้ำส้มโหนดที่หมักจากต้นตาลโตนด"
       },
       "popupSceneConfig": {
         "sceneKey": "soup",
@@ -1063,7 +1123,8 @@ window.DEFAULT_BOOK_DATA = {
           "เพื่อเปลี่ยนแปลงประเพณีให้เหมือนจังหวัดอื่น",
           "เพื่อให้คนในชุมชนเลิกใช้ภูมิปัญญาเดิม"
         ],
-        "correctIndex": 1
+        "correctIndex": 1,
+        "explain": "การช่วยกันรักษาและเรียนรู้เรื่องราวของเมืองคอนช่วยให้วัฒนธรรมดี ๆ อยู่ต่อไปถึงคนรุ่นหลัง"
       },
       "popupSceneConfig": {
         "sceneKey": "colophon",

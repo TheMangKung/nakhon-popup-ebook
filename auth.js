@@ -30,12 +30,34 @@
   const logoutBtn = document.getElementById("auth-logout-btn");
   const coverProfilePill = document.getElementById("student-profile-pill");
 
+  // Leaderboard & Teacher Dashboard modal elements
+  const lbModal = document.getElementById("leaderboard-modal");
+  const lbBody = document.getElementById("leaderboard-body");
+  const lbRefreshBtn = document.getElementById("leaderboard-refresh-btn");
+  const lbCloseBtn = document.getElementById("leaderboard-close-btn");
+
+  const teacherModal = document.getElementById("teacher-modal");
+  const teacherCloseBtn = document.getElementById("teacher-close-btn");
+  const teacherForm = document.getElementById("teacher-passcode-form");
+  const teacherPassInput = document.getElementById("teacher-passcode-input");
+  const teacherUnlockBtn = document.getElementById("teacher-unlock-btn");
+  const teacherError = document.getElementById("teacher-error");
+  const teacherDashboard = document.getElementById("teacher-dashboard");
+  const teacherStats = document.getElementById("teacher-stats");
+  const teacherSearch = document.getElementById("teacher-search-input");
+  const teacherRefreshBtn = document.getElementById("teacher-refresh-btn");
+  const teacherExportBtn = document.getElementById("teacher-export-btn");
+  const teacherLockBtn = document.getElementById("teacher-lock-btn");
+  const teacherTableBody = document.getElementById("teacher-table-body");
+
   let client = null;
   let currentSession = null;
   let currentProfile = null;
   let syncTimer = 0;
   let pendingProgress = null;
   let editingExisting = false;
+  let teacherPasscode = "";
+  let teacherRows = [];
 
   function showStep(step) {
     if (!gate) return;
@@ -265,6 +287,177 @@
     }, 450);
   }
 
+  function requireClientSession() {
+    if (!client || !currentSession?.user) {
+      showStep("login");
+      return false;
+    }
+    return true;
+  }
+
+  async function refreshLeaderboard() {
+    if (!lbBody || !requireClientSession()) return;
+    lbBody.innerHTML = '<div class="lb-empty">กำลังโหลดอันดับ...</div>';
+    try {
+      const { data, error } = await client.rpc("get_leaderboard", { limit_rows: 10 });
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.length) {
+        lbBody.innerHTML = '<div class="lb-empty">ยังไม่มีคะแนนในกระดานอันดับ มาเป็นคนแรกกันเลย! 🏆</div>';
+        return;
+      }
+      const list = document.createElement("div");
+      list.className = "lb-list";
+      const medals = ["🥇", "🥈", "🥉"];
+      data.forEach((row) => {
+        const el = document.createElement("div");
+        el.className = "lb-row" + (row.is_me ? " is-me" : "");
+        const rank = document.createElement("div");
+        rank.className = "lb-rank";
+        rank.textContent = row.rank <= 3 ? medals[row.rank - 1] : `#${row.rank}`;
+        const info = document.createElement("div");
+        info.className = "lb-info";
+        const name = document.createElement("div");
+        name.className = "lb-name";
+        name.textContent = `${row.display_name}${row.is_me ? " (คุณ)" : ""}`;
+        const meta = document.createElement("div");
+        meta.className = "lb-meta";
+        meta.textContent = `${row.grade || "-"} · ${row.school || "-"}`;
+        info.append(name, meta);
+        const stars = document.createElement("div");
+        stars.className = "lb-stars";
+        stars.textContent = `★ ${row.stars_total || 0}/36`;
+        const score = document.createElement("div");
+        score.className = "lb-score";
+        score.textContent = `${Number(row.score || 0).toLocaleString("th-TH")}`;
+        el.append(rank, info, stars, score);
+        list.appendChild(el);
+      });
+      lbBody.replaceChildren(list);
+    } catch (err) {
+      lbBody.innerHTML = `<div class="lb-empty">โหลดอันดับไม่สำเร็จ: ${String(err?.message || err)}</div>`;
+    }
+  }
+
+  function openLeaderboard() {
+    if (!lbModal || !requireClientSession()) return;
+    if (!lbModal.open) lbModal.showModal();
+    refreshLeaderboard();
+  }
+
+  function renderTeacherStats(rows) {
+    if (!teacherStats) return;
+    const total = rows.length;
+    const avgScore = total ? Math.round(rows.reduce((s, r) => s + Number(r.score || 0), 0) / total) : 0;
+    const finished = rows.filter((r) => Number(r.quizzes_done || 0) >= 12).length;
+    teacherStats.innerHTML = `
+      <div class="teacher-stat-card"><strong>${total}</strong><span>นักเรียนทั้งหมด (คน)</span></div>
+      <div class="teacher-stat-card"><strong>${avgScore.toLocaleString("th-TH")}</strong><span>คะแนนเฉลี่ย</span></div>
+      <div class="teacher-stat-card"><strong>${finished}/${total}</strong><span>ผ่านครบ 12 ด่าน</span></div>
+    `;
+  }
+
+  function renderTeacherTable() {
+    if (!teacherTableBody) return;
+    const q = (teacherSearch?.value || "").trim().toLowerCase();
+    const filtered = q
+      ? teacherRows.filter((r) =>
+          [r.full_name, r.grade, r.student_no, r.school, r.email]
+            .some((v) => String(v || "").toLowerCase().includes(q))
+        )
+      : teacherRows;
+
+    teacherTableBody.replaceChildren();
+    if (!filtered.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 8;
+      td.style.textAlign = "center";
+      td.style.padding = "22px";
+      td.textContent = q ? "ไม่พบรายชื่อที่ตรงกับคำค้นหา" : "ยังไม่มีนักเรียนบันทึกข้อมูล";
+      tr.appendChild(td);
+      teacherTableBody.appendChild(tr);
+      return;
+    }
+
+    filtered.forEach((r) => {
+      const tr = document.createElement("tr");
+      const cells = [
+        r.full_name || "-",
+        r.grade || "-",
+        r.student_no || "-",
+        r.school || "-",
+        `${Number(r.quizzes_done || 0)}/12`,
+        `${Number(r.stars_total || 0)}/36`,
+        Number(r.score || 0).toLocaleString("th-TH"),
+        `x${Number(r.best_streak || 0)}`
+      ];
+      cells.forEach((text) => {
+        const td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      teacherTableBody.appendChild(tr);
+    });
+  }
+
+  async function loadTeacherReport(passcode) {
+    const { data, error } = await client.rpc("get_teacher_report", { input_passcode: passcode });
+    if (error) throw error;
+    teacherRows = Array.isArray(data) ? data : [];
+    renderTeacherStats(teacherRows);
+    renderTeacherTable();
+  }
+
+  function csvCell(val) {
+    const s = String(val ?? "");
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function exportTeacherCsv() {
+    if (!teacherRows.length) return;
+    const header = ["ชื่อ-นามสกุล", "ชั้น", "เลขที่", "โรงเรียน", "อีเมล", "ผ่านควิซ (เต็ม 12)", "ดาวสะสม (เต็ม 36)", "คะแนนรวม", "คอมโบสูงสุด", "อัปเดตล่าสุด"];
+    const lines = [header.map(csvCell).join(",")];
+    teacherRows.forEach((r) => {
+      lines.push([
+        r.full_name, r.grade, r.student_no, r.school, r.email,
+        r.quizzes_done, r.stars_total, r.score, r.best_streak,
+        r.updated_at ? new Date(r.updated_at).toLocaleString("th-TH") : ""
+      ].map(csvCell).join(","));
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `nakhon-ebook-scores-${today}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function lockTeacherModal() {
+    teacherPasscode = "";
+    teacherRows = [];
+    if (teacherPassInput) teacherPassInput.value = "";
+    if (teacherForm) teacherForm.hidden = false;
+    if (teacherDashboard) teacherDashboard.hidden = true;
+    if (teacherError) teacherError.hidden = true;
+  }
+
+  function openTeacherModal() {
+    if (!teacherModal || !requireClientSession()) return;
+    if (!teacherModal.open) teacherModal.showModal();
+    if (teacherPasscode) {
+      teacherForm.hidden = true;
+      teacherDashboard.hidden = false;
+      loadTeacherReport(teacherPasscode).catch(() => lockTeacherModal());
+    } else {
+      lockTeacherModal();
+      setTimeout(() => teacherPassInput?.focus({ preventScroll: true }), 60);
+    }
+  }
+
   async function init() {
     if (!gate) return;
     showStep("loading");
@@ -289,6 +482,40 @@
     logoutBtn?.addEventListener("click", signOut);
     cancelEditBtn?.addEventListener("click", hideGate);
     coverProfilePill?.addEventListener("click", openProfileEditor);
+
+    lbCloseBtn?.addEventListener("click", () => lbModal?.close());
+    lbRefreshBtn?.addEventListener("click", refreshLeaderboard);
+    lbModal?.addEventListener("click", (e) => { if (e.target === lbModal) lbModal.close(); });
+
+    teacherCloseBtn?.addEventListener("click", () => teacherModal?.close());
+    teacherModal?.addEventListener("click", (e) => { if (e.target === teacherModal) teacherModal.close(); });
+    teacherSearch?.addEventListener("input", renderTeacherTable);
+    teacherExportBtn?.addEventListener("click", exportTeacherCsv);
+    teacherLockBtn?.addEventListener("click", lockTeacherModal);
+    teacherRefreshBtn?.addEventListener("click", () => {
+      if (teacherPasscode) loadTeacherReport(teacherPasscode).catch(() => lockTeacherModal());
+    });
+    teacherForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!requireClientSession()) return;
+      const code = teacherPassInput.value.trim();
+      if (!code) return;
+      teacherUnlockBtn.disabled = true;
+      teacherError.hidden = true;
+      try {
+        await loadTeacherReport(code);
+        teacherPasscode = code;
+        teacherForm.hidden = true;
+        teacherDashboard.hidden = false;
+      } catch (err) {
+        const msg = String(err?.message || err);
+        showError(teacherError, /INVALID_PASSCODE/i.test(msg)
+          ? "รหัสผ่านสำหรับครูไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง"
+          : `เข้าสู่หน้าครูไม่สำเร็จ: ${msg}`);
+      } finally {
+        teacherUnlockBtn.disabled = false;
+      }
+    });
 
     client.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
@@ -323,6 +550,8 @@
     syncProgress,
     getProfile: () => currentProfile,
     openProfileEditor,
+    openLeaderboard,
+    openTeacherModal,
     signOut
   };
 

@@ -227,22 +227,7 @@
     spotlightCloseBtn: document.getElementById("spotlight-close-btn"),
     spotlightTitle: document.getElementById("spotlight-title"),
     spotlightNote: document.getElementById("spotlight-note"),
-    spotlightSpeakBtn: document.getElementById("spotlight-speak-btn"),
-    editorDrawer: document.getElementById("editor-drawer"),
-    editorCloseBtn: document.getElementById("editor-close-btn"),
-    drawerBackdrop: document.getElementById("drawer-backdrop"),
-    editTitle: document.getElementById("edit-title"),
-    editSubtitle: document.getElementById("edit-subtitle"),
-    editQuote: document.getElementById("edit-quote"),
-    editBody: document.getElementById("edit-body"),
-    editBullets: document.getElementById("edit-bullets"),
-    editImageUrl: document.getElementById("edit-image-url"),
-    saveStageBtn: document.getElementById("save-stage-btn"),
-    resetDemoBtn: document.getElementById("reset-demo-btn"),
-    jsonTextarea: document.getElementById("json-textarea"),
-    jsonStatus: document.getElementById("json-status"),
-    applyJsonBtn: document.getElementById("apply-json-btn"),
-    downloadJsonBtn: document.getElementById("download-json-btn")
+    spotlightSpeakBtn: document.getElementById("spotlight-speak-btn")
   };
 
   const popupDockEls = {
@@ -254,6 +239,7 @@
     chip: document.getElementById("popup-dock-chip"),
     page: document.getElementById("popup-dock-page"),
     stars: document.getElementById("popup-dock-stars"),
+    replayMgBtn: document.getElementById("popup-replay-minigame-btn"),
     title: document.getElementById("popup-dock-title"),
     subtitle: document.getElementById("popup-dock-subtitle"),
     quote: document.getElementById("popup-dock-quote"),
@@ -503,6 +489,19 @@
     return state.data.stages.filter((s) => hasChallenge(s)).length * 3;
   }
 
+  function renderCoverProgress() {
+    const textEl = document.getElementById("cover-progress-text");
+    const fillEl = document.getElementById("cover-progress-fill");
+    if (!textEl || !fillEl) return;
+    const total = state.data.stages.length;
+    const read = countRead();
+    const earned = totalStarsEarned();
+    const maxStars = totalMaxStars();
+    textEl.textContent = `อ่านแล้ว ${read}/${total} · 🏆 ${state.score.toLocaleString("th-TH")} · ★ ${earned}/${maxStars}`;
+    const pct = total ? Math.round((earned / Math.max(1, maxStars)) * 100) : 0;
+    fillEl.style.width = `${pct}%`;
+  }
+
   function renderKahootHud() {
     if (!kahootEls.hud) return;
     const maxStars = totalMaxStars();
@@ -511,6 +510,7 @@
     kahootEls.stars.textContent = `★ ${earned}/${maxStars}`;
     kahootEls.streak.hidden = state.streak < 1;
     if (state.streak >= 1) kahootEls.streak.textContent = `🔥 x${state.streak}`;
+    renderCoverProgress();
   }
 
   function openVictoryModal() {
@@ -1156,10 +1156,8 @@
     coverNeedsRender = true;
   }
 
-  function setPaperImmersive(on) {
-    document.body.classList.toggle("paper-immersive", on);
-    paperImmersiveBtn.setAttribute("aria-pressed", String(on));
-    paperImmersiveBtn.hidden = !on;
+  function setPaperImmersive() {
+    document.body.classList.remove("paper-immersive");
   }
 
   /* ================= 3D Pop-up Paper Theatre ================= */
@@ -1341,7 +1339,7 @@
     renderStorySheet();
     renderPageSelectAndProgress();
     paperAnnouncement.textContent = `ด่าน ${index + 1} ${state.data.stages[index].title}`;
-    const button = document.body.classList.contains("paper-immersive") ? paperImmersiveBtn : paperText;
+    const button = paperText;
     button.focus({ preventScroll: true });
   }
 
@@ -1778,8 +1776,10 @@
     paperNext.textContent = needsQuiz ? (curStage?.minigame ? "🥄" : "?") : "›";
     paperNext.title = needsQuiz ? (curStage?.minigame ? "เล่นมินิเกมกวนข้าวยาคูเพื่อไปหน้าถัดไป" : "ตอบควิซเพื่อปลดล็อกด่านถัดไป") : "พลิกไปหน้าถัดไป";
     paperNext.dataset.locked = String(needsQuiz);
-    paperQuiz.hidden = !visualReader || !needsQuiz;
-    paperQuiz.textContent = needsQuiz ? (curStage?.minigame ? "มินิเกม 🥄" : (!last ? "ควิซปลดล็อก" : "ตอบควิซ")) : "ตอบควิซ";
+    const canReplayMg = Boolean(curStage?.minigame && passed);
+    paperQuiz.hidden = !visualReader || (!needsQuiz && !canReplayMg);
+    paperQuiz.textContent = canReplayMg ? "เล่นมินิเกมซ้ำ 🥄" : (needsQuiz ? (curStage?.minigame ? "มินิเกม 🥄" : (!last ? "ควิซปลดล็อก" : "ตอบควิซ")) : "ตอบควิซ");
+    renderCoverProgress();
     renderPopupDock(false);
   }
 
@@ -1801,6 +1801,7 @@
     popupDockEls.stars.hidden = !score;
     popupDockEls.stars.textContent = score ? "★".repeat(score) + "☆".repeat(3 - score) : "";
     if (score) popupDockEls.stars.setAttribute("aria-label", `ผ่านควิซ ${score} จาก 3 ดาว`);
+    if (popupDockEls.replayMgBtn) popupDockEls.replayMgBtn.hidden = !(st.minigame && score);
 
     popupDockEls.title.textContent = st.title || "";
     popupDockEls.subtitle.textContent = st.subtitle || "";
@@ -1876,8 +1877,9 @@
     }
     const allDone = firstIncomplete() >= state.data.stages.length;
     els.challengeFeedback.dataset.result = score ? "correct" : "pending";
+    const explainText = score && st?.quiz?.explain ? ` — ${st.quiz.explain}` : "";
     els.challengeFeedback.textContent = score
-      ? `ตอบถูกแล้ว! ได้ ${score} ดาว 🎉`
+      ? `ตอบถูกแล้ว! ได้ ${score} ดาว 🎉${explainText}`
       : next ? "เลือกคำตอบเพื่อไปด่านถัดไป!" : "เลือกคำตอบสุดท้ายเพื่อรับถ้วยรางวัล!";
     els.lessonStatus.textContent = score ? `ผ่านควิซ · ${score} ดาว` : "รอทำควิซ";
     els.lessonQuizTab.textContent = score ? "ควิซผ่านแล้ว ✓" : "ตอบควิซ";
@@ -2228,7 +2230,6 @@
     if (state.mode === "paper") placePaperCorners();
     const popupFallback = popupDockEls.nextBtn && !popupDockEls.nextBtn.disabled ? popupDockEls.nextBtn : popupDockEls.prevBtn;
     const fallback = state.mode === "popup" ? popupFallback :
-      document.body.classList.contains("paper-immersive") ? paperImmersiveBtn :
       state.mode === "paper" ? paperText : els.storyToggleBtn;
     const focusTarget = previous?.getClientRects().length ? previous : fallback;
     focusTarget?.focus({ preventScroll: true });
@@ -2340,7 +2341,8 @@
     closeEditor();
     els.readerOptions.open = false;
     document.body.dataset.view = "cover";
-    document.querySelector(".cover-camera").open = false;
+    const coverCam = document.querySelector(".cover-camera");
+    if (coverCam) coverCam.open = false;
     updateModeChoices();
     if (webglAvailable) {
       coverFurniture.visible = true;
@@ -2921,47 +2923,8 @@
   });
   renderer.domElement.addEventListener("pointercancel", () => { sceneGesture = null; });
 
-  /* ================= Editor Drawer ================= */
-  function openEditor() {
-    const st = state.data.stages[state.currentIndex];
-    els.editTitle.value = st.title || "";
-    els.editSubtitle.value = st.subtitle || "";
-    els.editQuote.value = st.content.quote;
-    els.editBody.value = st.content.body.join("\n\n");
-    els.editBullets.value = st.content.bullets.join("\n");
-    els.editImageUrl.value = st.popupSceneConfig.imageUrl || "";
-    els.jsonTextarea.value = JSON.stringify(state.data, null, 2);
-    els.jsonStatus.textContent = "";
-    els.editorDrawer.classList.add("is-open");
-    els.editorDrawer.setAttribute("aria-hidden", "false");
-    els.editorDrawer.inert = false;
-    els.drawerBackdrop.hidden = false;
-  }
-
-  function closeEditor() {
-    els.editorDrawer.classList.remove("is-open");
-    els.editorDrawer.setAttribute("aria-hidden", "true");
-    els.editorDrawer.inert = true;
-    els.drawerBackdrop.hidden = true;
-  }
-
-  function saveStageEdits() {
-    const st = state.data.stages[state.currentIndex];
-    st.title = els.editTitle.value.trim() || st.title;
-    st.subtitle = els.editSubtitle.value.trim();
-    st.content.quote = els.editQuote.value.trim();
-    st.content.body = els.editBody.value.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
-    st.content.bullets = els.editBullets.value.split("\n").map((s) => s.trim()).filter(Boolean);
-    st.popupSceneConfig.imageUrl = els.editImageUrl.value.trim();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
-    renderCoverText();
-    if (state.mode === "popup" && webglAvailable) rebuildStageVisuals(st);
-    refreshPrintedSpread();
-    renderStorySheet();
-    renderPageSelectAndProgress();
-    closeEditor();
-    playTone("ok");
-  }
+  /* ================= Editor Drawer (Removed for clean student UI) ================= */
+  function closeEditor() {}
 
   /* ================= Events ================= */
   els.backCoverBtn.addEventListener("click", returnToMap);
@@ -2976,15 +2939,20 @@
   paperNext.addEventListener("click", () => requestTurn(1));
   paperText.addEventListener("click", () => openReadingPanel("read", { leaf: "left", opener: paperText }));
   paperQuiz.addEventListener("click", () => openReadingPanel("quiz", { opener: paperQuiz }));
-  const hideDockButton = document.getElementById("paper-immersive-open");
-  hideDockButton.addEventListener("click", () => {
-    setPaperImmersive(true);
+  popupDockEls.replayMgBtn?.addEventListener("click", () => openReadingPanel("quiz", { opener: popupDockEls.replayMgBtn }));
+  document.getElementById("cover-leaderboard-btn")?.addEventListener("click", () => window.BOOK_AUTH?.openLeaderboard());
+  document.getElementById("reader-leaderboard-btn")?.addEventListener("click", () => {
     els.readerOptions.open = false;
-    paperImmersiveBtn.focus();
+    window.BOOK_AUTH?.openLeaderboard();
   });
-  paperImmersiveBtn.addEventListener("click", () => {
-    setPaperImmersive(false);
-    paperText.focus();
+  document.getElementById("victory-leaderboard-btn")?.addEventListener("click", () => {
+    kahootEls.victoryModal?.close();
+    window.BOOK_AUTH?.openLeaderboard();
+  });
+  document.getElementById("cover-teacher-btn")?.addEventListener("click", () => window.BOOK_AUTH?.openTeacherModal());
+  document.getElementById("reader-teacher-btn")?.addEventListener("click", () => {
+    els.readerOptions.open = false;
+    window.BOOK_AUTH?.openTeacherModal();
   });
   document.getElementById("paper-leaf-left").addEventListener("click", () => setReadingLeaf("left"));
   document.getElementById("paper-leaf-right").addEventListener("click", () => setReadingLeaf("right"));
@@ -3003,7 +2971,6 @@
     map.focus(index);
   });
   document.getElementById("map-cover-btn").addEventListener("click", () => showCover());
-  document.getElementById("reader-cover-btn").addEventListener("click", () => showCover());
   document.getElementById("close-book-btn").addEventListener("click", () => showCover());
   els.quizContinueBtn.addEventListener("click", () => {
     stopQuizTimer();
@@ -3059,7 +3026,7 @@
   els.pageSelect.addEventListener("change", () => goToStage(Number(els.pageSelect.value)));
 
   function openToc() {
-    if (state.travelling || els.tocModal.open || els.editorDrawer.classList.contains("is-open")) return;
+    if (state.travelling || els.tocModal.open) return;
     renderTocGrid();
     els.readerOptions.open = false;
     els.tocModal.showModal();
@@ -3125,84 +3092,6 @@
     if (state.spotTarget) speakThai(`${state.spotTarget.title}. ${state.spotTarget.note}`);
   });
 
-  const nudgeCamera = (dAz, dPol, dZoom = 0) => {
-    state.camGoal = null;
-    state.targetGoal = null;
-    const offset = camera.position.clone().sub(controls.target);
-    const sph = new THREE.Spherical().setFromVector3(offset);
-    sph.theta += dAz;
-    sph.phi = THREE.MathUtils.clamp(sph.phi + dPol, controls.minPolarAngle, controls.maxPolarAngle);
-    sph.radius = THREE.MathUtils.clamp(sph.radius + dZoom, controls.minDistance, controls.maxDistance);
-    offset.setFromSpherical(sph);
-    camera.position.copy(controls.target).add(offset);
-    coverNeedsRender = true;
-  };
-  const cameraSteps = {
-    left: [0.28, 0], right: [-0.28, 0], up: [0, -0.18], down: [0, 0.18],
-    "zoom-in": [0, 0, -1.2], "zoom-out": [0, 0, 1.2]
-  };
-  Object.entries(cameraSteps).forEach(([name, move]) => {
-    document.getElementById(`cam-${name}`).addEventListener("click", () => nudgeCamera(...move));
-  });
-  document.querySelectorAll("[data-cover-camera]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const action = button.dataset.coverCamera;
-      if (action === "reset") frameCover();
-      else nudgeCamera(...cameraSteps[action]);
-    });
-  });
-  document.getElementById("cam-reset").addEventListener("click", resetCameraForState);
-
-  els.editorOpenBtn.addEventListener("click", () => {
-    if (state.travelling) return;
-    els.readerOptions.open = false;
-    openEditor();
-  });
-  els.editorCloseBtn.addEventListener("click", closeEditor);
-  els.drawerBackdrop.addEventListener("click", closeEditor);
-  els.saveStageBtn.addEventListener("click", saveStageEdits);
-  els.resetDemoBtn.addEventListener("click", () => {
-    localStorage.removeItem(STORAGE_KEY);
-    state.data = prepareBook(clone(window.DEFAULT_BOOK_DATA));
-    state.currentIndex = Math.min(state.currentIndex, state.data.stages.length - 1, firstIncomplete());
-    renderCoverText();
-    closeEditor();
-    returnToMap();
-  });
-
-  els.applyJsonBtn.addEventListener("click", () => {
-    try {
-      const parsed = prepareBook(JSON.parse(els.jsonTextarea.value));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-      state.data = parsed;
-      state.currentIndex = Math.min(state.currentIndex, parsed.stages.length - 1, firstIncomplete());
-      renderCoverText();
-      setMode(webglAvailable ? state.mode : "book");
-      renderStorySheet();
-      renderPageSelectAndProgress();
-      els.jsonStatus.textContent = "นำเข้า JSON สำเร็จ";
-      playTone("ok");
-    } catch (err) {
-      els.jsonStatus.textContent = `JSON ไม่ถูกต้อง: ${err.message}`;
-    }
-  });
-
-  els.downloadJsonBtn.addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "nakhon-popup-ebook-stages.json";
-    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  });
-
-  document.querySelectorAll(".editor-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".editor-tab").forEach((t) => t.classList.toggle("is-active", t === tab));
-      document.getElementById("tab-stage").hidden = tab.dataset.tab !== "stage";
-      document.getElementById("tab-json").hidden = tab.dataset.tab !== "json";
-    });
-  });
-
   window.addEventListener("resize", () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
@@ -3213,21 +3102,17 @@
 
   window.addEventListener("keydown", (e) => {
     if (els.tocModal.open || (els.storySheet.open && state.mode !== "book") ||
+        document.getElementById("leaderboard-modal")?.open ||
+        document.getElementById("teacher-modal")?.open ||
         e.target.closest("input, textarea, select, [contenteditable]") || state.travelling) return;
-    const editing = els.editorDrawer.classList.contains("is-open");
     if (e.key === "Escape") {
-      if (state.mode === "paper" && document.body.classList.contains("paper-immersive")) {
-        setPaperImmersive(false);
-        paperText.focus();
-      }
       if (els.readerOptions.open) {
         els.readerOptions.open = false;
         els.readerOptions.querySelector("summary").focus();
       }
       clearSpotlight();
-      closeEditor();
     }
-    if (editing || els.readerOptions.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (els.readerOptions.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.toLowerCase() === "t") openToc();
     if (state.mode === "paper" && state.storyOpen) return;
     if (e.key === "ArrowRight" && state.isOpen) requestTurn(1);

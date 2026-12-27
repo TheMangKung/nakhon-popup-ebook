@@ -12,9 +12,9 @@
   />
   <link rel="stylesheet" href="styles.css?v=fondue-1" />
   <link rel="stylesheet" href="game.css?v=fondue-1" />
-  <link rel="stylesheet" href="storybook.css?v=island-1" />
+  <link rel="stylesheet" href="storybook.css?v=ux-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=auth-1" />
+  <link rel="stylesheet" href="auth.css?v=ux-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover">
@@ -90,20 +90,9 @@
         <button class="cover-map-btn reading-lamp" type="button" aria-label="ไฟอ่านหนังสือ" aria-pressed="true">
           <span aria-hidden="true">◐</span><span class="lamp-label">ไฟอ่านหนังสือ</span>
         </button>
-        <details class="cover-camera">
-          <summary class="cover-map-btn">มุมกล้อง</summary>
-          <div class="cover-camera-controls" role="group" aria-label="ปรับมุมกล้องขณะหนังสือปิด">
-            <button class="cover-map-btn" data-cover-camera="left" type="button" aria-label="หมุนซ้าย">←</button>
-            <button class="cover-map-btn" data-cover-camera="right" type="button" aria-label="หมุนขวา">→</button>
-            <button class="cover-map-btn" data-cover-camera="up" type="button" aria-label="มองจากด้านบน">↑</button>
-            <button class="cover-map-btn" data-cover-camera="down" type="button" aria-label="ลดมุมมอง">↓</button>
-            <button class="cover-map-btn" data-cover-camera="zoom-in" type="button" aria-label="ซูมเข้า">+</button>
-            <button class="cover-map-btn" data-cover-camera="zoom-out" type="button" aria-label="ซูมออก">−</button>
-            <button class="cover-map-btn" data-cover-camera="reset" type="button">มุมเดิม</button>
-          </div>
-        </details>
         <button id="student-profile-pill" class="cover-map-btn student-profile-pill" type="button" hidden></button>
-        <button id="cover-reset-btn" class="cover-map-btn" type="button" title="รีเซ็ตคะแนนและเริ่มตอบคำถามใหม่ตั้งแต่ด่าน 1">เริ่มเล่นใหม่</button>
+        <button id="cover-leaderboard-btn" class="cover-map-btn" type="button" title="ดูกระดานอันดับ Top 10">🏆 อันดับ</button>
+        <button id="cover-teacher-btn" class="cover-map-btn" type="button" title="หน้าสำหรับคุณครู">👩‍🏫 ครู</button>
         <button id="cover-mascot-btn" class="cover-map-btn" type="button" aria-pressed="true">ซ่อนน้องมังคุด</button>
         <button id="cover-map-btn" class="cover-map-btn" type="button">แผนที่ด่าน <span aria-hidden="true">↗</span></button>
       </div>
@@ -115,6 +104,14 @@
       <div class="cover-bookplate">
         <h1 id="cover-title">ณ ฅอนแห่งศรัทธา</h1>
         <p id="cover-subtitle">มนตราบรมมหาธาตุ</p>
+      </div>
+      <div id="cover-progress-box" class="cover-progress-box" aria-live="polite">
+        <div class="cover-progress-head">
+          <span id="cover-progress-text">อ่านแล้ว 0/24 · 🏆 0 · ★ 0/36</span>
+        </div>
+        <div class="cover-progress-track">
+          <div id="cover-progress-fill" class="cover-progress-fill"></div>
+        </div>
       </div>
       <div class="reading-modes" role="group" aria-label="เลือกรูปแบบหนังสือก่อนเปิด">
         <button data-reading-mode="paper" type="button" aria-pressed="false">หนังสือปกติ</button>
@@ -209,38 +206,16 @@
       <details id="reader-options" class="reader-options">
         <summary class="pill-btn">ตัวเลือก</summary>
         <div class="reader-options-body">
-          <p class="scene-options-only">ฉาก 3D</p>
-          <div class="reader-rooms scene-options-only" role="group" aria-label="เลือกบรรยากาศห้อง">
-            <button class="room-btn" data-room="atrium" type="button">
-              <span class="room-swatch atrium" aria-hidden="true"></span><span>โต๊ะแสงเช้า</span>
-            </button>
-            <button class="room-btn is-active" data-room="library" type="button">
-              <span class="room-swatch library" aria-hidden="true"></span><span>ห้องสมุดไม้</span>
-            </button>
-            <button class="room-btn" data-room="theatre" type="button">
-              <span class="room-swatch theatre" aria-hidden="true"></span><span>โรงโคมค่ำ</span>
-            </button>
-          </div>
-          <div class="reader-camera scene-options-only" role="group" aria-label="ควบคุมมุมกล้อง">
-            <button id="cam-up" class="cam-btn" type="button" title="มองสูงขึ้น" aria-label="มองสูงขึ้น">↑</button>
-            <button id="cam-down" class="cam-btn" type="button" title="มองต่ำลง" aria-label="มองต่ำลง">↓</button>
-            <button id="cam-left" class="cam-btn" type="button" title="หมุนซ้าย" aria-label="หมุนซ้าย">←</button>
-            <button id="cam-right" class="cam-btn" type="button" title="หมุนขวา" aria-label="หมุนขวา">→</button>
-            <button id="cam-reset" class="cam-btn reset" type="button" title="รีเซ็ตมุมมอง" aria-label="รีเซ็ตมุมมอง">◎</button>
-            <button id="cam-zoom-in" class="cam-btn" type="button" title="ซูมเข้า" aria-label="ซูมเข้า">+</button>
-            <button id="cam-zoom-out" class="cam-btn" type="button" title="ซูมออก" aria-label="ซูมออก">−</button>
-          </div>
           <div class="reader-tools">
             <button id="theme-btn" class="pill-btn" type="button" aria-pressed="false">โหมดมืด</button>
             <button id="fullscreen-btn" class="pill-btn" type="button">เต็มจอ</button>
-            <button id="reader-cover-btn" class="pill-btn" type="button">ปกหนังสือ</button>
-            <button id="paper-immersive-open" class="pill-btn" type="button">ซ่อนแถบ</button>
             <button id="mascot-toggle-btn" class="pill-btn" type="button" aria-pressed="true">ซ่อนน้องมังคุด</button>
             <button id="sfx-toggle-btn" class="pill-btn" type="button" aria-pressed="true">เสียงเกม: เปิด</button>
+            <button id="reader-leaderboard-btn" class="pill-btn" type="button">🏆 กระดานอันดับ</button>
+            <button id="reader-teacher-btn" class="pill-btn" type="button">👩‍🏫 หน้าสำหรับครู</button>
             <button id="reader-profile-btn" class="pill-btn" type="button">ข้อมูลนักเรียน</button>
             <button id="reader-logout-btn" class="pill-btn danger" type="button">ออกจากระบบ</button>
             <button id="reset-progress-btn" class="pill-btn danger" type="button">เริ่มเล่นใหม่</button>
-            <button id="editor-open-btn" class="pill-btn" type="button">แก้เนื้อหา</button>
           </div>
         </div>
       </details>
@@ -337,7 +312,6 @@
     <button id="paper-prev" class="paper-corner" type="button" aria-label="พลิกไปหน้าก่อนหน้า" hidden>‹</button>
     <button id="paper-next" class="paper-corner" type="button" aria-label="พลิกไปหน้าถัดไป" hidden>›</button>
   </div>
-  <button id="paper-immersive-btn" class="pill-btn" type="button" aria-pressed="false" hidden>แสดงแถบ</button>
   <p id="paper-announcement" class="paper-announcement" role="status"></p>
 
   <!-- แถบอ่านเนื้อหาแนวนอนด้านล่างแบบเปิดค้าง (เฉพาะโหมดป๊อปอัป 3D) -->
@@ -351,6 +325,7 @@
         <span id="popup-dock-chip" class="story-chip"></span>
         <span id="popup-dock-page" class="popup-dock-page"></span>
         <button id="popup-speak-btn" class="speak-btn small" type="button" aria-pressed="false" title="ฟังเสียงอ่านภาษาไทย">🔊 ฟังเสียง</button>
+        <button id="popup-replay-minigame-btn" class="speak-btn small replay-mg-btn" type="button" hidden>🥄 เล่นมินิเกมซ้ำ</button>
         <span id="popup-dock-stars" class="popup-dock-stars" hidden></span>
       </div>
       <div id="popup-dock-scroll" class="popup-dock-scroll" tabindex="0" aria-label="เนื้อหาบทอ่าน">
@@ -389,66 +364,6 @@
     </div>
   </footer>
 
-  <!-- ลิ้นชักแก้เนื้อหา -->
-  <aside id="editor-drawer" class="editor-drawer" aria-hidden="true" inert>
-    <div class="editor-header">
-      <div>
-        <h2>แก้เนื้อหาหน้านี้</h2>
-        <p>บันทึกอัตโนมัติในเบราว์เซอร์ของคุณ</p>
-      </div>
-      <button id="editor-close-btn" class="close-btn" type="button" aria-label="ปิดหน้าต่างแก้ไข">×</button>
-    </div>
-
-    <div class="editor-tabs">
-      <button class="editor-tab is-active" data-tab="stage" type="button">หน้าปัจจุบัน</button>
-      <button class="editor-tab" data-tab="json" type="button">นำเข้า / ส่งออก JSON</button>
-    </div>
-
-    <div id="tab-stage" class="editor-panel">
-      <label class="field">
-        <span>หัวข้อหน้า</span>
-        <input id="edit-title" type="text" />
-      </label>
-      <label class="field">
-        <span>คำโปรยสั้น ๆ</span>
-        <input id="edit-subtitle" type="text" />
-      </label>
-      <label class="field">
-        <span>ข้อความไฮไลต์</span>
-        <input id="edit-quote" type="text" />
-      </label>
-      <label class="field">
-        <span>ย่อหน้าเนื้อหา (เว้น 1 บรรทัดเพื่อขึ้นย่อหน้าใหม่)</span>
-        <textarea id="edit-body" rows="5"></textarea>
-      </label>
-      <label class="field">
-        <span>รายการหัวข้อย่อย (บรรทัดละ 1 ข้อ)</span>
-        <textarea id="edit-bullets" rows="4"></textarea>
-      </label>
-      <label class="field">
-        <span>URL รูปฉากหลังแทนภาพวาด (เว้นว่างได้)</span>
-        <input id="edit-image-url" type="url" placeholder="https://..." />
-      </label>
-      <div class="editor-actions">
-        <button id="save-stage-btn" class="accent-btn small" type="button">บันทึกหน้านี้</button>
-        <button id="reset-demo-btn" class="pill-btn danger" type="button">คืนค่าต้นฉบับ</button>
-      </div>
-    </div>
-
-    <div id="tab-json" class="editor-panel" hidden>
-      <label class="field">
-        <span>ข้อมูลหนังสือทั้งหมด (JSON)</span>
-        <textarea id="json-textarea" rows="16" spellcheck="false"></textarea>
-      </label>
-      <p id="json-status" class="json-status" role="status"></p>
-      <div class="editor-actions">
-        <button id="apply-json-btn" class="accent-btn small" type="button">นำเข้า JSON</button>
-        <button id="download-json-btn" class="pill-btn" type="button">ดาวน์โหลด JSON</button>
-      </div>
-    </div>
-  </aside>
-  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-
   <dialog id="victory-modal" class="victory-modal" aria-labelledby="victory-title">
     <div class="victory-card">
       <div class="victory-trophy" aria-hidden="true">🏆</div>
@@ -470,22 +385,93 @@
       </div>
       <div class="victory-actions">
         <button id="victory-map-btn" class="accent-btn" type="button">ไปดูแผนที่ 🗺️</button>
+        <button id="victory-leaderboard-btn" class="pill-btn" type="button">🏆 ดูอันดับ</button>
         <button id="victory-close-btn" class="pill-btn" type="button">ปิด</button>
       </div>
     </div>
   </dialog>
+
+  <!-- กระดานจัดอันดับ Top 10 (Leaderboard) -->
+  <dialog id="leaderboard-modal" class="app-modal" aria-labelledby="leaderboard-title">
+    <div class="app-modal-card leaderboard-card">
+      <div class="app-modal-head">
+        <div>
+          <h2 id="leaderboard-title">🏆 กระดานอันดับ Top 10</h2>
+          <p class="app-modal-sub">จัดอันดับตามคะแนนรวมและดาวสะสม (ซ่อนนามสกุลและอีเมลเพื่อความเป็นส่วนตัว)</p>
+        </div>
+        <div class="app-modal-head-actions">
+          <button id="leaderboard-refresh-btn" class="pill-btn small" type="button">รีเฟรช ↻</button>
+          <button id="leaderboard-close-btn" class="close-btn" type="button" aria-label="ปิดกระดานอันดับ">×</button>
+        </div>
+      </div>
+      <div id="leaderboard-body" class="app-modal-body"></div>
+    </div>
+  </dialog>
+
+  <!-- หน้าสำหรับครู (ดูคะแนนทั้งห้อง + Export CSV/Excel) -->
+  <dialog id="teacher-modal" class="app-modal" aria-labelledby="teacher-title">
+    <div class="app-modal-card teacher-card">
+      <div class="app-modal-head">
+        <div>
+          <h2 id="teacher-title">👩‍🏫 หน้าสำหรับคุณครู</h2>
+          <p class="app-modal-sub">ดูรายชื่อ คะแนน ดาวสะสม และดาวน์โหลดเป็นไฟล์ Excel (CSV)</p>
+        </div>
+        <button id="teacher-close-btn" class="close-btn" type="button" aria-label="ปิดหน้าสำหรับครู">×</button>
+      </div>
+      <div class="app-modal-body">
+        <form id="teacher-passcode-form" class="teacher-login-box">
+          <p class="teacher-login-hint">กรุณาใส่รหัสผ่านสำหรับครูเพื่อเข้าดูข้อมูลนักเรียนทั้งห้อง</p>
+          <div class="teacher-login-row">
+            <input id="teacher-passcode-input" type="password" placeholder="รหัสผ่านสำหรับครู" autocomplete="off" required />
+            <button id="teacher-unlock-btn" class="accent-btn" type="submit">เข้าสู่หน้าครู</button>
+          </div>
+          <div id="teacher-error" class="auth-error" role="alert" hidden></div>
+        </form>
+
+        <div id="teacher-dashboard" class="teacher-dashboard" hidden>
+          <div id="teacher-stats" class="teacher-stats"></div>
+          <div class="teacher-toolbar">
+            <input id="teacher-search-input" type="search" placeholder="ค้นหาชื่อ / ชั้น / โรงเรียน..." aria-label="ค้นหารายชื่อนักเรียน" />
+            <div class="teacher-toolbar-actions">
+              <button id="teacher-refresh-btn" class="pill-btn small" type="button">รีเฟรช ↻</button>
+              <button id="teacher-export-btn" class="accent-btn small" type="button">📥 ดาวน์โหลด Excel (CSV)</button>
+              <button id="teacher-lock-btn" class="pill-btn small" type="button">ล็อกออก</button>
+            </div>
+          </div>
+          <div class="teacher-table-wrap">
+            <table class="teacher-table">
+              <thead>
+                <tr>
+                  <th>ชื่อ-นามสกุล</th>
+                  <th>ชั้น</th>
+                  <th>เลขที่</th>
+                  <th>โรงเรียน</th>
+                  <th>ผ่านควิซ</th>
+                  <th>ดาว</th>
+                  <th>คะแนน</th>
+                  <th>คอมโบ</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
 
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
-  <script src="content-data.js?v=yaku-1"></script>
+  <script src="content-data.js?v=ux-1"></script>
   <script src="artwork.js?v=fondue-1"></script>
   <script src="artwork-thai-book.js?v=fondue-1"></script>
   <script src="stage-map.js?v=island-1"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="auth.js?v=auth-1"></script>
-  <script src="app.js?v=island-1"></script>
+  <script src="auth.js?v=ux-1"></script>
+  <script src="app.js?v=ux-1"></script>
 </body>
 </html>
