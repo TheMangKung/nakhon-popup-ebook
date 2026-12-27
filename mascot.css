@@ -1,0 +1,146 @@
+/* น้องมังคุด — Interactive Physics Mascot Overlay */
+.mascot-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+  overflow: hidden;
+}
+
+.mascot-shadow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 68px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(58, 34, 48, 0.34) 0%, rgba(58, 34, 48, 0) 74%);
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.mascot-actor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 112px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  will-change: transform;
+  transform-origin: 50% 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.mascot-actor:focus-visible {
+  outline: 2px dashed #9057ba;
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+.mascot-actor.is-grabbed {
+  cursor: grabbing;
+}
+
+.mascot-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(56, 30, 42, 0.16));
+}
+
+.mascot-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  max-width: min(230px, 72vw);
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(255, 250, 241, 0.96);
+  color: #332741;
+  border: 1.5px solid #c9addb;
+  box-shadow: 0 6px 18px rgba(59, 39, 76, 0.18);
+  font: 600 0.84rem/1.35 var(--font-ui, "IBM Plex Sans Thai", "Manrope", Tahoma, sans-serif);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  will-change: transform, opacity;
+}
+.mascot-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 250, 241, 0.96);
+  border-right: 1.5px solid #c9addb;
+  border-bottom: 1.5px solid #c9addb;
+  transform: translateX(-50%) rotate(45deg);
+}
+.mascot-bubble.is-visible {
+  opacity: 1;
+}
+body.theme-dark .mascot-bubble {
+  background: rgba(52, 41, 67, 0.96);
+  color: #fff2e3;
+  border-color: #8b71a8;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+body.theme-dark .mascot-bubble::after {
+  background: rgba(52, 41, 67, 0.96);
+  border-right-color: #8b71a8;
+  border-bottom-color: #8b71a8;
+}
+
+.mascot-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mascot-sparkle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 0%, #f5c351 60%, rgba(245, 195, 81, 0) 100%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.mascot-zzz {
+  position: fixed;
+  left: 0;
+  top: 0;
+  font: 700 0.78rem/1 var(--font-ui, "IBM Plex Sans Thai", "Manrope", Tahoma, sans-serif);
+  color: #785687;
+  text-shadow: 0 1px 0 rgba(255, 250, 241, 0.9);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+body.theme-dark .mascot-zzz {
+  color: #e6c8fc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.mascot-layer.is-hidden {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-bubble {
+    transition: opacity 0.1s linear;
+  }
+}
