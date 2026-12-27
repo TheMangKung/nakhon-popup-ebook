@@ -1019,6 +1019,8 @@
     "chapter-12": { url: "assets/popup/cutout-chapter-12.webp", w: 1056, h: 416 },
     "chapter-15": { url: "assets/popup/cutout-chapter-15.webp", w: 1056, h: 416 },
     "chapter-19": { url: "assets/popup/cutout-chapter-19.webp", w: 1056, h: 416 },
+    ...Object.fromEntries([6, 9, 10, 11, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24].map((n) =>
+      [`chapter-${n}`, { url: `assets/popup/cutout-chapter-${n}.webp`, w: 1056, h: 416 }])),
     "s7-title": { url: "assets/popup/cutout-s7-title.webp", w: 1056, h: 416 },
     "s7-visitors": { url: "assets/popup/cutout-s7-visitors.webp", w: 397, h: 599 },
     "s7-market": { url: "assets/popup/cutout-s7-market.webp", w: 662, h: 501 },
