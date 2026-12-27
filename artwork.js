@@ -587,6 +587,24 @@ window.BOOK_ARTWORK = (() => {
       sea.addColorStop(1, "#e5cfa1");
       ctx.fillStyle = sea;
       ctx.fillRect(side === "left" ? 44 : 0, 44, w - 44, h - 88);
+    } else if (key === "title") {
+      // ลานทรายอบอุ่นหน้าวัดพระมหาธาตุฯ ตามสไตล์ภาพประกอบเรฟ
+      const sand = ctx.createLinearGradient(0, 0, 0, h);
+      sand.addColorStop(0, "#e9d5b1");
+      sand.addColorStop(0.45, "#f2e4c7");
+      sand.addColorStop(1, "#e5cca2");
+      ctx.fillStyle = sand;
+      ctx.fillRect(side === "left" ? 44 : 0, 44, w - 44, h - 88);
+      ctx.strokeStyle = "rgba(166, 128, 78, 0.16)";
+      ctx.lineWidth = 2;
+      for (let y = 120; y < h - 60; y += 96) {
+        ctx.beginPath(); ctx.moveTo(side === "left" ? 44 : 0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      const glow = ctx.createRadialGradient(side === "left" ? w : 0, h * 0.45, 20, side === "left" ? w : 0, h * 0.45, 420);
+      glow.addColorStop(0, "rgba(255, 250, 232, 0.45)");
+      glow.addColorStop(1, "rgba(255, 250, 232, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(side === "left" ? 44 : 0, 44, w - 44, h - 88);
     } else if (key === "chedi") {
       // ลานกระเบื้องทอง-ทรายรอบพระบรมธาตุ
       ctx.strokeStyle = "rgba(166,120,46,0.28)";

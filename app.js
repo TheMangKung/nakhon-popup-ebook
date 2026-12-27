@@ -1641,16 +1641,16 @@
     const panelGeo = new THREE.PlaneGeometry(width, height);
     panelGeo.translate(0, height / 2, 0);
 
-    const front = new THREE.Mesh(panelGeo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.45, roughness: 0.82, side: THREE.FrontSide }));
+    const front = new THREE.Mesh(panelGeo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.25, roughness: 0.78, side: THREE.FrontSide }));
     front.position.z = depth / 2;
     front.castShadow = true;
     front.receiveShadow = true;
     group.add(front);
 
-    const mid = new THREE.Mesh(panelGeo, new THREE.MeshStandardMaterial({ color: "#f6ecd6", map: tex, transparent: true, alphaTest: 0.45, roughness: 0.95, side: THREE.DoubleSide }));
+    const mid = new THREE.Mesh(panelGeo, new THREE.MeshStandardMaterial({ color: "#f6ecd6", map: tex, transparent: true, alphaTest: 0.25, roughness: 0.95, side: THREE.DoubleSide }));
     group.add(mid);
 
-    const back = new THREE.Mesh(panelGeo, new THREE.MeshStandardMaterial({ color: "#ede2c8", map: tex, transparent: true, alphaTest: 0.45, roughness: 0.92, side: THREE.BackSide }));
+    const back = new THREE.Mesh(panelGeo, new THREE.MeshStandardMaterial({ color: "#ede2c8", map: tex, transparent: true, alphaTest: 0.25, roughness: 0.92, side: THREE.BackSide }));
     back.position.z = -depth / 2;
     back.castShadow = true;
     group.add(back);
@@ -1963,9 +1963,9 @@
       foldables.push({ obj: pivot, side, foldOrder: 0 });
     });
 
-    // Thematic soft floating paper clouds ONLY on outdoor/sky stages, attached to their own page
+    // Thematic soft floating paper clouds ONLY on outdoor/sky stages without illustrated painted clouds
     const key = stage.sceneKey || "chedi";
-    if (SKY_SCENES.has(key)) {
+    if (SKY_SCENES.has(key) && !window.BOOK_ARTWORK.hasIllustratedBackdrop?.(key)) {
       const cloudMat = new THREE.MeshStandardMaterial({ color: "#faf6ee", roughness: 0.92 });
       [
         { side: "left", x: -1.85, y: 2.38, z: -1.32, sc: 0.92, phase: 0.0 },
@@ -2012,7 +2012,14 @@
     const prevInteractiveLen = interactiveCutouts.length;
     const prevAnimLen = animatedItems.length;
 
-    if (key === "title" || key === "colophon") {
+    if (key === "title") {
+      // Page 1 Hero Pop-Up matching user's reference composition (Viharn left, Chedi right-back, Nora troupe center-front, lotus accents)
+      add({ kind: "viharn", width: 2.28, height: 2.28, x: -1.72, z: -0.72, rotY: 0.14, depth: 0.08 }, 1);
+      add({ kind: "chedi", width: 2.38, height: 2.92, x: 0.92, z: -0.68, rotY: -0.08, depth: 0.09 }, 1);
+      add({ kind: "nora_troupe", width: 2.86, height: 2.12, x: -0.04, z: 0.34, label: h0.label, note: h0.note, depth: 0.07 }, 2);
+      add({ kind: "lotus", width: 0.94, height: 0.82, x: -2.02, z: 0.96, rotY: 0.12 }, 3);
+      add({ kind: "lotus", width: 0.94, height: 0.82, x: 2.02, z: 0.96, rotY: -0.12 }, 3);
+    } else if (key === "colophon") {
       add({ kind: "chedi", width: 2.0, height: 2.42, x: 0, z: -0.65, depth: 0.08 }, 1);
       add({ kind: "open_book", width: 2.15, height: 1.42, x: 0, z: 0.45, label: h0.label, note: h0.note }, 2);
       add({ kind: "lotus", width: 0.9, height: 0.82, x: -1.65, z: 0.86 }, 3);

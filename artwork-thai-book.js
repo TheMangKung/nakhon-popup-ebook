@@ -889,8 +889,95 @@
   };
 
   /* ================= 2) Tailored Backdrops for Every Topic ================= */
+  const popupAssetImgCache = new Map();
+
+  function loadPopupAssetImage(url, onReady) {
+    let entry = popupAssetImgCache.get(url);
+    if (!entry) {
+      const img = new Image();
+      entry = { img, ready: false, error: false, callbacks: new Set() };
+      popupAssetImgCache.set(url, entry);
+      img.onload = () => {
+        entry.ready = true;
+        const cbs = [...entry.callbacks];
+        entry.callbacks.clear();
+        cbs.forEach((cb) => { try { cb(img); } catch {} });
+      };
+      img.onerror = () => {
+        entry.error = true;
+        entry.callbacks.clear();
+      };
+      img.src = url;
+    }
+    if (!entry.ready && !entry.error && typeof onReady === "function") {
+      entry.callbacks.add(onReady);
+    }
+    return entry;
+  }
+
+  const ILLUSTRATED_BACKDROPS = {
+    title: "assets/popup/bg-title.webp?v=p1-nb-1"
+  };
+  const ILLUSTRATED_CUTOUTS = {
+    chedi: { url: "assets/popup/cutout-chedi.png?v=p1-nb-1", w: 640, h: 780 },
+    viharn: { url: "assets/popup/cutout-viharn.png?v=p1-nb-1", w: 640, h: 640 },
+    nora_troupe: { url: "assets/popup/cutout-nora-troupe.png?v=p1-nb-1", w: 760, h: 560 },
+    lotus: { url: "assets/popup/cutout-lotus.png?v=p1-nb-1", w: 460, h: 400 }
+  };
+
+  BASE.hasIllustratedBackdrop = (sceneKey) => Boolean(ILLUSTRATED_BACKDROPS[sceneKey]);
+
   const origBackdrop = BASE.createBackdropTexture;
   BASE.createBackdropTexture = function (sceneKey, stage) {
+    const illUrl = ILLUSTRATED_BACKDROPS[sceneKey];
+    if (illUrl) {
+      const w = 1280, h = 620;
+      const c = makeCanvas(w, h);
+      const ctx = c.getContext("2d");
+      const paintFallback = () => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "#7ec0e6");
+        g.addColorStop(0.6, "#cfe8f2");
+        g.addColorStop(1, "#f2dfb8");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        drawBackdropFrame(ctx, w, h);
+      };
+      const paintImage = (img) => {
+        ctx.clearRect(0, 0, w, h);
+        const ix = 30, iy = 30, iw = w - 60, ih = h - 60;
+        const srcA = img.naturalWidth / img.naturalHeight;
+        const dstA = iw / ih;
+        let dw = iw, dh = ih, dx = ix, dy = iy;
+        if (srcA > dstA) {
+          dw = ih * srcA;
+          dx = ix - (dw - iw) / 2;
+        } else {
+          dh = iw / srcA;
+          dy = iy - (dh - ih) / 2;
+        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(ix, iy, iw, ih);
+        ctx.clip();
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.restore();
+        addPaperGrain(ctx, w, h, 0.015);
+        drawBackdropFrame(ctx, w, h);
+      };
+      paintFallback();
+      const tex = toTexture(c);
+      const entry = loadPopupAssetImage(illUrl, (img) => {
+        paintImage(img);
+        tex.needsUpdate = true;
+      });
+      if (entry.ready && entry.img.naturalWidth > 0) {
+        paintImage(entry.img);
+        tex.needsUpdate = true;
+      }
+      return tex;
+    }
+
     if (["gate", "shore", "chedi", "niello", "procession"].includes(sceneKey)) {
       return origBackdrop(sceneKey, stage);
     }
@@ -955,7 +1042,35 @@
 
   /* ================= 3) Tailored Paper Cutouts for All 20 Pages ================= */
   const origCutout = BASE.getCutoutTexture;
-  BASE.getCutoutTexture = function (kind) {
+  BASE.getCutoutTexture = function (kind, onReady) {
+    const ill = ILLUSTRATED_CUTOUTS[kind];
+    if (ill) {
+      const c = makeCanvas(ill.w, ill.h);
+      const ctx = c.getContext("2d");
+      const tex = toTexture(c);
+      const paint = (img) => {
+        ctx.clearRect(0, 0, ill.w, ill.h);
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (!iw || !ih) return;
+        const ratio = Math.min((ill.w - 8) / iw, (ill.h - 8) / ih);
+        const dw = iw * ratio;
+        const dh = ih * ratio;
+        const dx = (ill.w - dw) / 2;
+        const dy = ill.h - dh;
+        ctx.drawImage(img, dx, dy, dw, dh);
+        tex.needsUpdate = true;
+      };
+      const entry = loadPopupAssetImage(ill.url, (img) => {
+        paint(img);
+        if (typeof onReady === "function") onReady();
+      });
+      if (entry.ready && entry.img.naturalWidth > 0) {
+        paint(entry.img);
+      }
+      return tex;
+    }
+
     if (["arch", "palm", "lotus", "sampan", "wave", "chedi", "elephant", "puppet", "banner", "devotee", "lantern"].includes(kind)) {
       return origCutout(kind);
     }
