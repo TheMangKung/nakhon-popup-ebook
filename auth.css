@@ -2066,6 +2066,36 @@ body.theme-dark .te-align-group {
   padding: 0 2px;
   font-size: 0.74rem;
 }
+.te-wt-row-valign {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.te-wt-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #5c4e6b;
+  white-space: nowrap;
+}
+body.theme-dark .te-wt-label {
+  color: #cbbcd8;
+}
+.te-valign-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f4ece3;
+}
+body.theme-dark .te-valign-group {
+  background: #231c2e;
+}
+.te-valign-group .te-seg-btn.is-sm {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 2px;
+  font-size: 0.74rem;
+}
 .te-wt-colors {
   display: flex;
   align-items: center;
@@ -2436,6 +2466,9 @@ body.theme-dark .te-pd-hotspots {
   .te-hotspot-row,
   .te-wt-row {
     grid-template-columns: 1fr;
+  }
+  .te-wt-row-valign {
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .te-stage-head {
     flex-direction: column;

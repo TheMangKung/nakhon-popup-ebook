@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="game.css?v=fondue-1" />
   <link rel="stylesheet" href="storybook.css?v=dark-default-1" />
   <link rel="stylesheet" href="mascot.css?v=fondue-1" />
-  <link rel="stylesheet" href="auth.css?v=spread-mode-1" />
+  <link rel="stylesheet" href="auth.css?v=valign-1" />
   <link rel="icon" href="data:," />
 </head>
 <body data-view="cover" class="theme-dark cozy-lamp-room">
@@ -893,6 +893,7 @@
                         <option value="md">ขนาด: กลาง</option>
                         <option value="lg">ขนาด: ใหญ่</option>
                         <option value="xl">ขนาด: ใหญ่มาก</option>
+                        <option value="2xl">ขนาด: ใหญ่พิเศษ</option>
                       </select>
                       <div class="te-align-group" role="group" aria-label="การจัดชิดข้อความ">
                         <button type="button" class="te-seg-btn is-sm" data-te-align="left" aria-pressed="true" title="ชิดซ้าย">ซ้าย</button>
@@ -904,6 +905,14 @@
                         <option value="left">Quote: หน้าซ้าย</option>
                         <option value="right-top">Quote: บนขวา</option>
                       </select>
+                    </div>
+                    <div class="te-wt-row te-wt-row-valign">
+                      <span class="te-wt-label">แนวตั้ง</span>
+                      <div class="te-valign-group" role="group" aria-label="การจัดตำแหน่งแนวตั้ง">
+                        <button type="button" class="te-seg-btn is-sm" data-te-valign="top" aria-pressed="true" title="ชิดบน">บน</button>
+                        <button type="button" class="te-seg-btn is-sm" data-te-valign="middle" aria-pressed="false" title="กึ่งกลางหน้า">กลางหน้า</button>
+                        <button type="button" class="te-seg-btn is-sm" data-te-valign="bottom" aria-pressed="false" title="ชิดล่าง">ล่าง</button>
+                      </div>
                     </div>
                     <div class="te-wt-colors">
                       <label class="te-swatch" title="สีหัวข้อ">
@@ -984,13 +993,13 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="content-data.js?v=title-2"></script>
   <script src="artwork.js?v=original-cover-4"></script>
-  <script src="artwork-thai-book.js?v=spread-mode-1"></script>
+  <script src="artwork-thai-book.js?v=valign-1"></script>
   <script src="stage-map.js?v=cms-v2"></script>
   <script src="minigame-yaku.js?v=sarabun-1"></script>
   <script src="mascot.js?v=mascot-2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="book-merge.js?v=1"></script>
-  <script src="auth.js?v=spread-mode-1"></script>
+  <script src="auth.js?v=valign-1"></script>
   <script src="app.js?v=storage-cdn-1"></script>
 </body>
 </html>

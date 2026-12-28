@@ -130,6 +130,7 @@
   const tePreviewDockWrap = document.getElementById("te-preview-dock-wrap");
   const teFontScale = document.getElementById("te-font-scale");
   const teAlignBtns = Array.from(document.querySelectorAll("[data-te-align]"));
+  const teValignBtns = Array.from(document.querySelectorAll("[data-te-valign]"));
   const teQuoteSide = document.getElementById("te-quote-side");
   const teColorTitle = document.getElementById("te-color-title");
   const teColorBody = document.getElementById("te-color-body");
@@ -1075,6 +1076,7 @@
     if (teImgHidden) teImgHidden.checked = cfg.image.mode === "hidden";
     if (teFontScale) teFontScale.value = cfg.fontScale;
     teAlignBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teAlign === cfg.textAlign)));
+    teValignBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teValign === cfg.verticalAlign)));
     if (teQuoteSide) teQuoteSide.value = cfg.quoteSide;
     if (teColorTitle) teColorTitle.value = cfg.titleColor;
     if (teColorBody) teColorBody.value = cfg.bodyColor;
@@ -2415,6 +2417,16 @@
       ensureStagePaperLayout(st).quoteSide = teQuoteSide.value;
       scheduleLivePreview();
       updateUnsavedIndicator();
+    });
+    teValignBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const st = getSelectedStage();
+        if (!st) return;
+        ensureStagePaperLayout(st).verticalAlign = btn.dataset.teValign;
+        syncLayoutControlsFromStage(st);
+        scheduleLivePreview();
+        updateUnsavedIndicator();
+      });
     });
     [
       [teColorTitle, "titleColor"],

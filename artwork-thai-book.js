@@ -260,13 +260,15 @@
   function normalizePaperLayout(raw) {
     const r = raw && typeof raw === "object" ? raw : {};
     const img = r.image && typeof r.image === "object" ? r.image : {};
-    const fontScale = ["auto", "sm", "md", "lg", "xl"].includes(r.fontScale) ? r.fontScale : "auto";
+    const fontScale = ["auto", "sm", "md", "lg", "xl", "2xl"].includes(r.fontScale) ? r.fontScale : "auto";
     const textAlign = ["left", "center", "right"].includes(r.textAlign) ? r.textAlign : "left";
+    const verticalAlign = ["top", "middle", "bottom"].includes(r.verticalAlign) ? r.verticalAlign : "top";
     const quoteSide = ["auto", "left", "right-top"].includes(r.quoteSide) ? r.quoteSide : "auto";
     const mode = ["auto", "wrap", "float", "full", "spread", "hidden"].includes(img.mode) ? img.mode : "auto";
     return {
       fontScale,
       textAlign,
+      verticalAlign,
       quoteSide,
       titleColor: normalizeHexColor(r.titleColor, "#31233c"),
       bodyColor: normalizeHexColor(r.bodyColor, "#31233c"),
@@ -608,7 +610,8 @@
       sm: [24, 40],
       md: [30, 48],
       lg: [36, 56],
-      xl: [42, 62]
+      xl: [42, 62],
+      "2xl": [48, 92]
     };
     let placement;
     if (fixedMap[layoutCfg.fontScale]) {
@@ -618,6 +621,38 @@
       for (const size of [38, 35, 32, 29, 26, 23, 20]) {
         placement = layout(size, size >= 32 ? 56 : size >= 26 ? 48 : 42);
         if (!placement.overflow) break;
+      }
+    }
+
+    if (layoutCfg.verticalAlign === "middle" || layoutCfg.verticalAlign === "bottom") {
+      const boxTop = 114;
+      const boxBot = 886;
+      const boxH = boxBot - boxTop;
+      for (const s of [0, 1]) {
+        const items = placement.pages[s];
+        if (!items.length) continue;
+        if (customImgRect && customImgRect.side === s && layoutCfg.image.mode === "wrap") continue;
+        let minTop = Infinity;
+        let maxBot = -Infinity;
+        for (const it of items) {
+          const t = it.y - it.size * 0.78;
+          const b = it.y + it.size * 0.22;
+          if (t < minTop) minTop = t;
+          if (b > maxBot) maxBot = b;
+        }
+        const blockH = maxBot - minTop;
+        if (blockH < boxH) {
+          const targetTop = layoutCfg.verticalAlign === "middle"
+            ? boxTop + (boxH - blockH) / 2
+            : boxBot - blockH;
+          const dy = Math.round(targetTop - minTop);
+          if (dy > 0) {
+            for (const it of items) it.y += dy;
+            for (const r of placement.regions) {
+              if (r.side === s) r.y += dy;
+            }
+          }
+        }
       }
     }
 
