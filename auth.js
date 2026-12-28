@@ -1080,7 +1080,7 @@
     if (teColorBody) teColorBody.value = cfg.bodyColor;
     if (teColorAccent) teColorAccent.value = cfg.accentColor;
     teImgModeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.teImgMode === cfg.image.mode)));
-    const pct = cfg.image.mode === "full" ? 100 : Math.round(cfg.image.width * 670 / 780 * 100);
+    const pct = (cfg.image.mode === "full" || cfg.image.mode === "spread") ? 100 : Math.round(cfg.image.width * 670 / 780 * 100);
     if (teImgWidthRange) teImgWidthRange.value = String(pct);
     if (teImgWidthVal) teImgWidthVal.textContent = `${pct}%`;
   }
@@ -1091,10 +1091,11 @@
       teImgOverlay.hidden = true;
       return;
     }
-    const leftPx = (imageRect.side === 1 ? 780 : 0) + imageRect.x;
+    const leftPx = imageRect.spread ? 0 : (imageRect.side === 1 ? 780 : 0) + imageRect.x;
+    const widthPx = imageRect.spread ? 1560 : imageRect.w;
     teImgOverlay.style.left = `${(leftPx / 1560) * 100}%`;
     teImgOverlay.style.top = `${(imageRect.y / 972) * 100}%`;
-    teImgOverlay.style.width = `${(imageRect.w / 1560) * 100}%`;
+    teImgOverlay.style.width = `${(widthPx / 1560) * 100}%`;
     teImgOverlay.style.height = `${(imageRect.h / 972) * 100}%`;
     teImgOverlay.hidden = false;
   }
@@ -2457,7 +2458,7 @@
         if (nextMode === "full" && cfg.image.mode === "auto" && lastPreviewMeta.imageRect) {
           cfg.image.side = lastPreviewMeta.imageRect.side;
         }
-        if (cfg.image.mode === "full" && (nextMode === "wrap" || nextMode === "float")) {
+        if ((cfg.image.mode === "full" || cfg.image.mode === "spread") && (nextMode === "wrap" || nextMode === "float")) {
           cfg.image.width = 780 / 670;
           cfg.image.x = 0.5;
           cfg.image.y = 0.5;
@@ -2473,7 +2474,7 @@
       if (!st) return;
       const cfg = ensureStagePaperLayout(st);
       promoteImageModeToWrap(cfg);
-      if (cfg.image.mode === "full") cfg.image.mode = "float";
+      if (cfg.image.mode === "full" || cfg.image.mode === "spread") cfg.image.mode = "float";
       const pct = Math.max(16, Math.min(100, Number(teImgWidthRange.value) || 56));
       cfg.image.width = Number((pct / 100 * 780 / 670).toFixed(4));
       if (teImgWidthVal) teImgWidthVal.textContent = `${pct}%`;
@@ -2553,6 +2554,7 @@
       e.stopPropagation();
       const cfg = ensureStagePaperLayout(st);
       promoteImageModeToWrap(cfg);
+      if (cfg.image.mode === "full" || cfg.image.mode === "spread") cfg.image.mode = "float";
       const r = lastPreviewMeta.imageRect;
       imgDragState = {
         type: "move",
@@ -2576,7 +2578,7 @@
       e.stopPropagation();
       const cfg = ensureStagePaperLayout(st);
       promoteImageModeToWrap(cfg);
-      if (cfg.image.mode === "full") cfg.image.mode = "float";
+      if (cfg.image.mode === "full" || cfg.image.mode === "spread") cfg.image.mode = "float";
       imgDragState = {
         type: "resize",
         pointerId: e.pointerId,

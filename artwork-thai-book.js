@@ -263,7 +263,7 @@
     const fontScale = ["auto", "sm", "md", "lg", "xl"].includes(r.fontScale) ? r.fontScale : "auto";
     const textAlign = ["left", "center", "right"].includes(r.textAlign) ? r.textAlign : "left";
     const quoteSide = ["auto", "left", "right-top"].includes(r.quoteSide) ? r.quoteSide : "auto";
-    const mode = ["auto", "wrap", "float", "full", "hidden"].includes(img.mode) ? img.mode : "auto";
+    const mode = ["auto", "wrap", "float", "full", "spread", "hidden"].includes(img.mode) ? img.mode : "auto";
     return {
       fontScale,
       textAlign,
@@ -411,7 +411,9 @@
     const imgW0 = resolvedImg ? (resolvedImg.naturalWidth || resolvedImg.width || 0) : 0;
     const imgH0 = resolvedImg ? (resolvedImg.naturalHeight || resolvedImg.height || 0) : 0;
     let customImgRect = null;
-    if (resolvedImg && imgW0 > 0 && imgH0 > 0 && layoutCfg.image.mode === "full") {
+    if (resolvedImg && imgW0 > 0 && imgH0 > 0 && layoutCfg.image.mode === "spread") {
+      customImgRect = { side: 0, x: 0, y: 0, w: width, h: height, isCustom: true, spread: true };
+    } else if (resolvedImg && imgW0 > 0 && imgH0 > 0 && layoutCfg.image.mode === "full") {
       customImgRect = { side: layoutCfg.image.side, x: 0, y: 0, w: width, h: height, isCustom: true, full: true };
     } else if (resolvedImg && imgW0 > 0 && imgH0 > 0 && (layoutCfg.image.mode === "wrap" || layoutCfg.image.mode === "float")) {
       const targetW = Math.min(width, Math.round(lineWidth * layoutCfg.image.width));
@@ -661,6 +663,37 @@
 
     for (const [side, ctx] of contexts.entries()) {
       ctx.scale(scale, scale);
+      if (layoutCfg.image.mode === "spread") {
+        ctx.fillStyle = "#f6eee0";
+        ctx.fillRect(0, 0, width, height);
+        if (resolvedImg && imgW0 > 0 && imgH0 > 0 && !imgPending) {
+          const spreadW = width * 2;
+          const fit = Math.min(spreadW / imgW0, height / imgH0);
+          const drawW = imgW0 * fit;
+          const drawH = imgH0 * fit;
+          const offsetX = (spreadW - drawW) / 2;
+          const offsetY = (height - drawH) / 2;
+          ctx.save();
+          if (side === 1) ctx.translate(-width, 0);
+          ctx.drawImage(resolvedImg, offsetX, offsetY, drawW, drawH);
+          ctx.restore();
+          const spineGrad = side === 0
+            ? ctx.createLinearGradient(width - 22, 0, width, 0)
+            : ctx.createLinearGradient(0, 0, 22, 0);
+          if (side === 0) {
+            spineGrad.addColorStop(0, "rgba(80, 56, 42, 0)");
+            spineGrad.addColorStop(1, "rgba(80, 56, 42, 0.14)");
+            ctx.fillStyle = spineGrad;
+            ctx.fillRect(width - 22, 0, 22, height);
+          } else {
+            spineGrad.addColorStop(0, "rgba(80, 56, 42, 0.14)");
+            spineGrad.addColorStop(1, "rgba(80, 56, 42, 0)");
+            ctx.fillStyle = spineGrad;
+            ctx.fillRect(0, 0, 22, height);
+          }
+        }
+        continue;
+      }
       if (finalImgRect?.full && finalImgRect.side === side && resolvedImg) {
         const ratio = Math.max(width / imgW0, height / imgH0);
         const sw = width / ratio, sh = height / ratio;
