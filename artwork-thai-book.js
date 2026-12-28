@@ -104,6 +104,14 @@
     colophon: "open_book"
   };
 
+  const STORAGE_PUBLIC_PREFIX = "https://qqthouuusyiwrqnpmhqc.supabase.co/storage/v1/object/public/book-stage-images/";
+  function isValidPaperImageUrl(url) {
+    if (typeof url !== "string" || !url) return false;
+    if (url.startsWith(STORAGE_PUBLIC_PREFIX) && url.length <= 512 && !url.includes("..")) return true;
+    return /^data:image\/(jpeg|png|webp);base64,/i.test(url);
+  }
+  BASE.isValidPaperImageUrl = isValidPaperImageUrl;
+
   const paperImgCache = new Map();
   const paperCollageCache = new Map();
 
@@ -132,33 +140,78 @@
     return canvas;
   }
 
-  function loadPaperImageEntry(dataUrl, onReady) {
-    let entry = paperImgCache.get(dataUrl);
+  function loadPaperImageEntry(url, onReady) {
+    let entry = paperImgCache.get(url);
     if (!entry) {
-      if (paperImgCache.size >= 48) {
+      if (paperImgCache.size >= 96) {
         const oldestKey = paperImgCache.keys().next().value;
         paperImgCache.delete(oldestKey);
       }
+      const isRemote = typeof url === "string" && url.startsWith("http");
       const img = new Image();
-      entry = { img, ready: false, error: false, callbacks: new Set() };
-      paperImgCache.set(dataUrl, entry);
-      img.onload = () => {
+      entry = { img, ready: false, error: false, retries: 0, callbacks: new Set() };
+      paperImgCache.set(url, entry);
+
+      const finishReady = () => {
+        if (entry.ready) return;
         entry.ready = true;
         const cbs = [...entry.callbacks];
         entry.callbacks.clear();
         cbs.forEach((cb) => { try { cb(); } catch {} });
       };
+
+      const startLoad = (srcUrl) => {
+        if (isRemote) img.crossOrigin = "anonymous";
+        img.src = srcUrl;
+      };
+
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().then(finishReady, finishReady);
+        } else {
+          finishReady();
+        }
+      };
+
       img.onerror = () => {
+        if (isRemote && entry.retries < 1) {
+          entry.retries += 1;
+          window.setTimeout(() => {
+            if (!entry.ready && paperImgCache.get(url) === entry) {
+              const sep = url.includes("?") ? "&" : "?";
+              startLoad(`${url}${sep}retry=${entry.retries}`);
+            }
+          }, 1200);
+          return;
+        }
         entry.error = true;
         entry.callbacks.clear();
+        window.setTimeout(() => {
+          if (entry.error && paperImgCache.get(url) === entry) {
+            paperImgCache.delete(url);
+          }
+        }, 10000);
       };
-      img.src = dataUrl;
+
+      startLoad(url);
     }
     if (!entry.ready && !entry.error && typeof onReady === "function") {
       entry.callbacks.add(onReady);
     }
     return entry;
   }
+
+  BASE.preloadStageImages = function (stage) {
+    if (!stage || typeof stage !== "object") return;
+    if (isValidPaperImageUrl(stage.paperImage)) {
+      loadPaperImageEntry(stage.paperImage);
+    }
+    if (Array.isArray(stage.paperExtras)) {
+      stage.paperExtras.slice(0, 3).forEach((url) => {
+        if (isValidPaperImageUrl(url)) loadPaperImageEntry(url);
+      });
+    }
+  };
 
   function clipRoundedImageRect(ctx, x, y, w, h, r) {
     const radius = Math.min(r, w / 2, h / 2);
@@ -322,7 +375,7 @@
     const accent = layoutCfg.accentColor;
 
     // Resolve image upfront so Word-style text wrap knows exact dimensions
-    const customUrl = typeof stage.paperImage === "string" && stage.paperImage.startsWith("data:image/")
+    const customUrl = isValidPaperImageUrl(stage.paperImage)
       ? stage.paperImage
       : "";
     let resolvedImg = null;
@@ -347,7 +400,7 @@
     }
 
     const extras = Array.isArray(stage.paperExtras) ? stage.paperExtras
-      .filter((url) => typeof url === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(url)).slice(0, 3) : [];
+      .filter((url) => isValidPaperImageUrl(url)).slice(0, 3) : [];
     if (isCustomImg && extras.length) {
       const entries = extras.map((url) => loadPaperImageEntry(url, onImageReady));
       if (entries.every((entry) => entry.ready || entry.error)) {

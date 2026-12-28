@@ -685,41 +685,106 @@
     renderTeacherTable();
   }
 
+  const STORAGE_PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/book-stage-images/`;
+
+  function isValidStorageImageUrl(value) {
+    return typeof value === "string"
+      && value.length <= 512
+      && value.startsWith(STORAGE_PUBLIC_PREFIX)
+      && !value.includes("..");
+  }
+
+  function isValidStageImageValue(value) {
+    return isValidStorageImageUrl(value)
+      || (typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(value) && value.length <= 450000);
+  }
+
+  async function withRetry(fn, delays = [0, 800, 2000]) {
+    let lastErr;
+    for (let i = 0; i < delays.length; i++) {
+      if (delays[i] > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, delays[i]));
+      }
+      try {
+        return await fn();
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
+  }
+
   /* ================= Cloud Book Overrides & Teacher Content/Quiz Editor ================= */
   async function loadCloudBookOverrides() {
     if (!client) return;
     try {
-      const { data, error } = await client
-        .from("book_content_overrides")
-        .select("stage_overrides, updated_at")
-        .eq("id", 1)
-        .maybeSingle();
-      if (error) throw error;
+      const data = await withRetry(async () => {
+        const { data, error } = await client
+          .from("book_content_overrides")
+          .select("stage_overrides, updated_at")
+          .eq("id", 1)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      });
       cloudOverrides = data?.stage_overrides && typeof data.stage_overrides === "object" && !Array.isArray(data.stage_overrides)
         ? data.stage_overrides
         : {};
       window.BOOK_CONTENT_API?.applyOverrides(cloudOverrides);
-    } catch {}
+    } catch (err) {
+      console.warn("loadCloudBookOverrides failed:", err);
+    }
   }
 
   async function loadCloudStageImages() {
     if (!client) return;
     try {
-      const { data, error } = await client
-        .from("book_stage_images")
-        .select("stage_id, image_data");
-      if (error) throw error;
+      const data = await withRetry(async () => {
+        const { data, error } = await client
+          .from("book_stage_images")
+          .select("stage_id, image_data");
+        if (error) throw error;
+        return data;
+      });
       const next = {};
       if (Array.isArray(data)) {
         data.forEach((row) => {
-          if (typeof row?.stage_id === "string" && typeof row?.image_data === "string" && row.image_data.startsWith("data:image/")) {
+          if (typeof row?.stage_id === "string" && isValidStageImageValue(row?.image_data)) {
             next[row.stage_id] = row.image_data;
           }
         });
       }
       cloudStageImages = next;
       window.BOOK_CONTENT_API?.applyStageImages(cloudStageImages);
-    } catch {}
+    } catch (err) {
+      console.warn("loadCloudStageImages failed:", err);
+    }
+  }
+
+  async function uploadStageImageToStorage(stageId, dataUrl) {
+    if (!dataUrl || !dataUrl.startsWith("data:image/")) return dataUrl;
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/upload-stage-image`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({
+        passcode: teacherPasscode,
+        stageId,
+        dataUrl
+      })
+    });
+    const json = await res.json().catch(() => null);
+    if (res.status === 401 || json?.error === "INVALID_PASSCODE") {
+      throw new Error("INVALID_PASSCODE");
+    }
+    if (res.ok && json?.ok && isValidStorageImageUrl(json?.url)) {
+      return json.url;
+    }
+    console.warn("uploadStageImageToStorage fallback to data URL:", stageId, json?.error || res.status);
+    if (dataUrl.length <= 440000) return dataUrl;
+    throw new Error(json?.error || `อัปโหลดรูปภาพหน้า ${stageId} ไม่สำเร็จ (${res.status})`);
   }
 
   const MAX_STAGE_IMG_CHARS = 440000;
@@ -913,7 +978,7 @@
 
   function normalizeExtraImages(images) {
     return Array.isArray(images)
-      ? images.filter((v) => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(v) && v.length <= 440000).slice(0, 3)
+      ? images.filter((v) => isValidStageImageValue(v)).slice(0, 3)
       : [];
   }
 
@@ -1894,7 +1959,7 @@
       const nextImgs = {};
       if (parsed?.stageImages && typeof parsed.stageImages === "object") {
         Object.entries(parsed.stageImages).forEach(([k, v]) => {
-          if (typeof v === "string" && v.startsWith("data:image/") && v.length <= 450000) {
+          if (isValidStageImageValue(v)) {
             nextImgs[k] = v;
           }
         });
@@ -1949,7 +2014,10 @@
     if (!changed.length) return { ok: true, count: 0 };
 
     for (const id of changed) {
-      const payload = nextImages[id] || "";
+      let payload = nextImages[id] || "";
+      if (payload.startsWith("data:image/")) {
+        payload = await uploadStageImageToStorage(id, payload);
+      }
       const { error } = await client.rpc("save_book_stage_image", {
         input_passcode: teacherPasscode,
         p_stage_id: id,
@@ -2015,6 +2083,31 @@
       if (payload.__schema === 2 && remote.overrides.bookMeta) {
         for (const key of ["coverTagline", "coverAuthorNote"]) {
           if (typeof remote.overrides.bookMeta[key] === "string") payload.bookMeta[key] = remote.overrides.bookMeta[key];
+        }
+      }
+      // Upload any new data:image/* main images and paperExtras to Supabase Storage CDN first
+      for (const [id, entry] of Object.entries(images.changes)) {
+        if (entry?.value && entry.value.startsWith("data:image/")) {
+          const uploadedUrl = await uploadStageImageToStorage(id, entry.value);
+          entry.value = uploadedUrl;
+          images.images[id] = uploadedUrl;
+          draftStageImages[id] = uploadedUrl;
+        }
+      }
+      if (Array.isArray(payload.stages)) {
+        for (const stage of payload.stages) {
+          if (!Array.isArray(stage.paperExtras) || !stage.paperExtras.length) continue;
+          const draftStage = draftBook.stages.find((s) => s.id === stage.id);
+          for (let i = 0; i < stage.paperExtras.length; i++) {
+            const val = stage.paperExtras[i];
+            if (typeof val === "string" && val.startsWith("data:image/")) {
+              const uploadedUrl = await uploadStageImageToStorage(`${stage.id}-extra-${i}`, val);
+              stage.paperExtras[i] = uploadedUrl;
+              if (draftStage && Array.isArray(draftStage.paperExtras) && draftStage.paperExtras[i] === val) {
+                draftStage.paperExtras[i] = uploadedUrl;
+              }
+            }
+          }
         }
       }
       const { data, error } = await client.rpc("save_book_collaborative", {

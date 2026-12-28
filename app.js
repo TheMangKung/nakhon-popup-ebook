@@ -37,8 +37,14 @@
     const found = window.DEFAULT_BOOK_DATA.stages.find((s) => s.minigame);
     return found?.minigame ? clone(found.minigame) : null;
   };
+  const STORAGE_PUBLIC_PREFIX = "https://qqthouuusyiwrqnpmhqc.supabase.co/storage/v1/object/public/book-stage-images/";
+  function isValidPaperImageUrl(value) {
+    if (typeof value !== "string" || !value) return false;
+    if (value.startsWith(STORAGE_PUBLIC_PREFIX) && value.length <= 512 && !value.includes("..")) return true;
+    return /^data:image\/(jpeg|png|webp);base64,/i.test(value) && value.length <= 450000;
+  }
   function isPaperExtra(value) {
-    return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(value) && value.length <= 440000;
+    return isValidPaperImageUrl(value);
   }
   const normalizePaperLayout = (raw) => window.BOOK_ARTWORK?.normalizePaperLayout
     ? window.BOOK_ARTWORK.normalizePaperLayout(raw)
@@ -898,7 +904,7 @@
       const next = Object.create(null);
       if (imageMap && typeof imageMap === "object" && !Array.isArray(imageMap)) {
         for (const [id, dataUrl] of Object.entries(imageMap)) {
-          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
+          if (isValidPaperImageUrl(dataUrl)) {
             next[id] = dataUrl;
           }
         }
@@ -907,6 +913,7 @@
       state.data.stages.forEach((stage) => {
         stage.paperImage = typeof stagePaperImages[stage.id] === "string" ? stagePaperImages[stage.id] : "";
       });
+      preloadNearbyStages(state.currentIndex);
       refreshPrintedSpread();
       return { ...stagePaperImages };
     },
@@ -1906,6 +1913,20 @@
     }
   }
 
+  function preloadNearbyStages(centerIndex) {
+    const preload = window.BOOK_ARTWORK?.preloadStageImages;
+    if (typeof preload !== "function" || !Array.isArray(state.data?.stages)) return;
+    const offsets = [0, 1, -1, 2];
+    const seen = new Set();
+    offsets.forEach((offset) => {
+      const idx = centerIndex + offset;
+      if (idx >= 0 && idx < state.data.stages.length && !seen.has(idx)) {
+        seen.add(idx);
+        preload(state.data.stages[idx]);
+      }
+    });
+  }
+
   function printStage(index) {
     const expectedIndex = index;
     const expectedId = state.data.stages[index]?.id;
@@ -1913,6 +1934,10 @@
       state.data.stages[index],
       state.data.stages.length,
       () => {
+        if (pageTurn && pageTurn.index === expectedIndex && state.data.stages[expectedIndex]?.id === expectedId) {
+          pageTurn.needsRefresh = true;
+          return;
+        }
         if (state.currentIndex === expectedIndex && state.data.stages[state.currentIndex]?.id === expectedId) {
           refreshPrintedSpread();
         }
@@ -1927,6 +1952,7 @@
   function finishTurn(index) {
     state.currentIndex = index;
     rememberStage(index);
+    preloadNearbyStages(index);
     setLessonSection("read");
     renderStorySheet();
     renderPageSelectAndProgress();
@@ -1974,10 +2000,14 @@
       turnFront.map = turnBack.map = null;
       turnLeaf.visible = false;
       const index = pageTurn.index;
+      const needsRefresh = Boolean(pageTurn.needsRefresh);
       pageTurn = null;
       state.travelling = false;
       els.container.removeAttribute("aria-busy");
       finishTurn(index);
+      if (needsRefresh && state.mode === "paper") {
+        refreshPrintedSpread();
+      }
       return;
     }
 
@@ -3626,6 +3656,7 @@
         state.popupProgress = 0;
         theatreGroup.visible = false;
         popupTurnPivot.visible = false;
+        preloadNearbyStages(state.currentIndex);
         refreshPrintedSpread();
       } else {
         // Always smoothly unfold the 3D diorama when entering popup mode
